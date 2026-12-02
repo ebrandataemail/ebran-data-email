@@ -726,7 +726,7 @@ export function ClientDetailWorkspace({
                           #{task.id}
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${task.prioritasBadge}`}
+                          className={`rounded-full border px-2 py-0.5 text-xs font-bold ${task.prioritasBadge}`}
                         >
                           {task.prioritas}
                         </span>
@@ -840,11 +840,7 @@ export function ClientDetailWorkspace({
                 <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("profile")}
-                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
-                    activeTab === "profile"
-                      ? "border-b-2 border-[#003837] font-bold text-[#003837]"
-                      : "border-b-2 border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${ activeTab === "profile" ? "border-b-2 border-primary font-bold text-primary" : "border-b-2 border-transparent text-muted-foreground hover:text-foreground" }`}
                 >
                   <LayoutTemplate className="size-4 text-primary" />
                   <span>Profile Client</span>
@@ -852,11 +848,7 @@ export function ClientDetailWorkspace({
                 <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("timeline")}
-                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
-                    activeTab === "timeline"
-                      ? "border-b-2 border-[#003837] font-bold text-[#003837]"
-                      : "border-b-2 border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${ activeTab === "timeline" ? "border-b-2 border-primary font-bold text-primary" : "border-b-2 border-transparent text-muted-foreground hover:text-foreground" }`}
                 >
                   <Activity className="size-3.5" />
                   <span>Timeline / Agenda</span>
@@ -864,11 +856,7 @@ export function ClientDetailWorkspace({
                 <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("assets")}
-                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
-                    activeTab === "assets"
-                      ? "border-b-2 border-[#003837] font-bold text-[#003837]"
-                      : "border-b-2 border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${ activeTab === "assets" ? "border-b-2 border-primary font-bold text-primary" : "border-b-2 border-transparent text-muted-foreground hover:text-foreground" }`}
                 >
                   <ShieldCheck className="size-3.5" />
                   <span>Daftar Aset Digital &amp; Kredensial</span>
@@ -876,11 +864,7 @@ export function ClientDetailWorkspace({
                 <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("documents")}
-                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
-                    activeTab === "documents"
-                      ? "border-b-2 border-[#003837] font-bold text-[#003837]"
-                      : "border-b-2 border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${ activeTab === "documents" ? "border-b-2 border-primary font-bold text-primary" : "border-b-2 border-transparent text-muted-foreground hover:text-foreground" }`}
                 >
                   <FileText className="size-3.5" />
                   <span>Dokumen Pendukung</span>
@@ -1022,44 +1006,28 @@ export function ClientDetailWorkspace({
                       <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("upload")}
-                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
-                          aiTab === "upload"
-                            ? "bg-emerald-600 font-semibold text-white"
-                            : "border border-slate-200 bg-white font-medium text-slate-600 hover:bg-slate-50"
-                        }`}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "upload" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
                       >
                         <FileUp className="size-3.5" /> Upload File
                       </Button>
                       <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("link")}
-                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
-                          aiTab === "link"
-                            ? "bg-emerald-600 font-semibold text-white"
-                            : "border border-slate-200 bg-white font-medium text-slate-600 hover:bg-slate-50"
-                        }`}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "link" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
                       >
                         <LinkIcon className="size-3.5" /> Link / URL
                       </Button>
                       <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("social")}
-                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
-                          aiTab === "social"
-                            ? "bg-emerald-600 font-semibold text-white"
-                            : "border border-slate-200 bg-white font-medium text-slate-600 hover:bg-slate-50"
-                        }`}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "social" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
                       >
                         <Instagram className="size-3.5" /> Social Media
                       </Button>
                       <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("prompt")}
-                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
-                          aiTab === "prompt"
-                            ? "bg-emerald-600 font-semibold text-white"
-                            : "border border-slate-200 bg-white font-medium text-slate-600 hover:bg-slate-50"
-                        }`}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "prompt" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
                       >
                         <MessageSquareDashed className="size-3.5" /> Custom Prompt
                       </Button>
@@ -1306,11 +1274,7 @@ export function ClientDetailWorkspace({
                                   className="size-4 rounded border-border text-primary focus:ring-emerald-500"
                                 />
                                 <span
-                                  className={`text-xs ${
-                                    item.done
-                                      ? "font-normal text-slate-400 line-through"
-                                      : "font-medium text-slate-800"
-                                  }`}
+                                  className={`text-xs ${ item.done ? "font-normal text-muted-foreground line-through" : "font-medium text-foreground" }`}
                                 >
                                   {item.text}
                                 </span>
@@ -1527,7 +1491,7 @@ export function ClientDetailWorkspace({
                         <div className="mb-1 flex items-center justify-between text-xs">
                           <span className="font-mono font-semibold text-muted-foreground">{task.id}</span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${task.prioritasBadge}`}
+                            className={`rounded border px-1.5 py-0.5 text-xs font-bold ${task.prioritasBadge}`}
                           >
                             {task.prioritas}
                           </span>
