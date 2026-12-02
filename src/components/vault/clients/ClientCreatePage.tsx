@@ -406,12 +406,12 @@ export function ClientCreatePage() {
 
       <main className="flex min-w-0 flex-col items-center px-4 py-5 sm:px-6 lg:ml-64 lg:px-8">
         {/* Main Unified Container */}
-        <div className="w-full max-w-[1400px] overflow-hidden rounded-xl border border-slate-300 bg-[#f8fafc] shadow-2xl">
+        <div className="w-full max-w-[1400px] overflow-hidden rounded-xl border border-border bg-[#f8fafc] shadow-soft">
           {/* Top Navigation Bar */}
           <header className="grid grid-cols-[minmax(0,1fr)_auto] select-none items-center gap-2 bg-primary px-4 py-2.5 text-xs text-primary-foreground sm:px-6">
             <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
               <div
-                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#ea580c] font-bold text-white shadow-sm"
+                className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#ea580c] font-bold text-primary-foreground shadow-soft"
                 title="Enterprise CRM Platform"
               >
                 <svg
@@ -432,7 +432,7 @@ export function ClientCreatePage() {
               <nav className="flex shrink-0 items-center space-x-1">
                 <button
                   type="button"
-                  className="flex items-center space-x-1.5 rounded bg-[#012625] px-3 py-1.5 font-medium text-white transition hover:bg-[#022e2d]"
+                  className="flex items-center space-x-1.5 rounded bg-[#012625] px-3 py-1.5 font-medium text-primary-foreground transition hover:bg-[#022e2d]"
                 >
                   <PlusCircle className="size-3.5 opacity-90" />
                   <span>Tambah Klien</span>
@@ -440,7 +440,7 @@ export function ClientCreatePage() {
                 <button
                   type="button"
                   onClick={() => void navigate({ to: "/clients" })}
-                  className="flex items-center space-x-1.5 rounded px-3 py-1.5 text-slate-200 transition hover:bg-[#012a29] hover:text-white"
+                  className="flex items-center space-x-1.5 rounded px-3 py-1.5 text-muted-foreground transition hover:bg-[#012a29] hover:text-primary-foreground"
                 >
                   <Building2 className="size-3.5 opacity-80" />
                   <span>Daftar Perusahaan</span>
@@ -448,7 +448,7 @@ export function ClientCreatePage() {
               </nav>
             </div>
 
-            <div className="flex items-center space-x-3 text-slate-300">
+            <div className="flex items-center space-x-3 text-muted-foreground">
               <div
                 className="flex size-7 items-center justify-center rounded-full bg-[#f59e0b] text-xs font-bold text-[#78350f] shadow"
                 title="Workspace Admin"
@@ -461,35 +461,35 @@ export function ClientCreatePage() {
           {/* Header Formulir */}
           <div className="grid gap-3 border-b border-border bg-background px-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
                 Formulir Pendaftaran Klien &amp; Proyek Baru
               </h1>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Lengkapi data profil perusahaan, brand identity, timeline agenda, dan aset digital.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void navigate({ to: "/clients" })}
-              className="hidden items-center space-x-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 sm:flex"
+              className="hidden items-center space-x-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-soft transition hover:bg-muted sm:flex"
             >
-              <ArrowLeft className="size-3.5 text-slate-500" />
+              <ArrowLeft className="size-3.5 text-muted-foreground" />
               <span>Kembali</span>
             </button>
           </div>
 
           {/* ✨ AI SMART PROFILE & TIMELINE GENERATOR ✨ */}
-          <div className="border-b border-slate-200 bg-gradient-to-br from-emerald-50 via-teal-50/40 to-white p-4 sm:p-6">
+          <div className="border-b border-border bg-gradient-to-br from-ai-soft via-ai-soft to-card p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-success text-primary-foreground shadow-soft">
                   <Sparkles className="size-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-foreground">
                     ✨ Bantuan Isi Profil (Lokal)
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Isi nama atau URL untuk membantu mengisi field dasar. Tidak memanggil AI eksternal atau token Lovable.
                   </p>
                 </div>
@@ -502,13 +502,13 @@ export function ClientCreatePage() {
                 value={aiPromptInput}
                 onChange={(e) => setAiPromptInput(e.target.value)}
                 placeholder="Contoh: Sultan Haramain Gresik - Biro Travel Umrah & Haji Khusus"
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                className="flex-1 rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs font-medium text-foreground shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               />
               <button
                 type="button"
                 onClick={handleAIGenerate}
                 disabled={isGeneratingAI}
-                className="flex shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg disabled:opacity-50"
+                className="flex shrink-0 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary to-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-soft transition hover:shadow-soft disabled:opacity-50"
               >
                 <BrainCircuit className="size-4" />
                 <span>{isGeneratingAI ? "Menyusun Data..." : "Otomatis Generate dengan AI"}</span>
@@ -522,29 +522,29 @@ export function ClientCreatePage() {
               {/* Kolom Kiri (8 Cols) */}
               <div className="space-y-6 lg:col-span-8">
                 {/* Card 1: Informasi Utama Klien */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <Building className="size-4 text-emerald-600" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-5 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <Building className="size-4 text-success-foreground" />
                     Profil Utama Klien
                   </h2>
 
                   {/* UPLOAD LOGO SECTION */}
-                  <div className="mb-6 flex items-center space-x-5 rounded-lg border border-slate-100 bg-slate-50 p-4">
+                  <div className="mb-6 flex items-center space-x-5 rounded-lg border border-border bg-muted p-4">
                     <div
                       className="group relative cursor-pointer"
                       onClick={() => document.getElementById("logo-upload-input")?.click()}
                     >
-                      <div className="relative z-10 flex size-16 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-slate-300 bg-white text-slate-400 transition-colors group-hover:border-emerald-500 group-hover:text-emerald-600">
+                      <div className="relative z-10 flex size-16 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-border bg-card text-muted-foreground transition-colors group-hover:border-success/25 group-hover:text-success-foreground">
                         {logoPreview ? (
                           <img
                             src={logoPreview}
                             alt="Preview Logo"
-                            className="absolute inset-0 size-full object-cover bg-white z-20"
+                            className="absolute inset-0 size-full object-cover bg-card z-20"
                           />
                         ) : (
                           <>
                             <ImagePlus className="mb-0.5 size-5" />
-                            <span className="text-[8px] font-semibold text-center leading-tight">
+                            <span className="text-xs font-semibold text-center leading-tight">
                               Upload<br />Logo
                             </span>
                           </>
@@ -559,17 +559,17 @@ export function ClientCreatePage() {
                       />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-foreground">
                         Logo / Foto Profil Perusahaan
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                         Unggah logo resmi klien untuk mempermudah identifikasi pada Kanban dan Dashboard. <br />
                         <span className="font-medium">Format:</span> JPG, PNG, atau SVG (Maks. 2MB).
                       </p>
                       <div className="mt-2 flex gap-2">
                         <button
                           type="button"
-                          className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-600 transition hover:bg-emerald-100"
+                          className="rounded border border-success/25 bg-success-soft px-2 py-1 text-xs font-bold text-success-foreground transition hover:bg-success-soft"
                           onClick={() => document.getElementById("logo-upload-input")?.click()}
                         >
                           Pilih Gambar
@@ -577,7 +577,7 @@ export function ClientCreatePage() {
                         {logo && (
                           <button
                             type="button"
-                            className="rounded border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-bold text-red-600 transition hover:bg-red-100"
+                            className="rounded border border-destructive/20 bg-destructive-soft px-2 py-1 text-xs font-bold text-destructive transition hover:bg-destructive-soft"
                             onClick={removeLogo}
                           >
                             Hapus
@@ -590,32 +590,32 @@ export function ClientCreatePage() {
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {/* Nama Perusahaan */}
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Nama Perusahaan / Merek <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Nama Perusahaan / Merek <span className="text-destructive">*</span>
                       </label>
                       <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Cth: Sultan Haramain Gresik"
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-slate-400 shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                         required
                       />
                     </div>
 
                     {/* Email */}
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Email Kontak Resmi <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Email Kontak Resmi <span className="text-destructive">*</span>
                       </label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                        <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="Cth: kontak@perusahaan.com"
-                          className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder-slate-400 shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                           required
                         />
                       </div>
@@ -623,17 +623,17 @@ export function ClientCreatePage() {
 
                     {/* Telepon */}
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Nomor Telepon / WhatsApp <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Nomor Telepon / WhatsApp <span className="text-destructive">*</span>
                       </label>
                       <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                        <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
                           type="tel"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="Cth: 0811-3107-707"
-                          className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder-slate-400 shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                           required
                         />
                       </div>
@@ -641,32 +641,32 @@ export function ClientCreatePage() {
 
                     {/* Website */}
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
                         Website Utama
                       </label>
                       <div className="relative">
-                        <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                        <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
                           type="url"
                           value={website}
                           onChange={(e) => setWebsite(e.target.value)}
                           placeholder="Cth: www.sultanharamaingresik.com"
-                          className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder-slate-400 shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                         />
                       </div>
                     </div>
 
                     {/* Alamat Lengkap */}
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Alamat Lengkap Perusahaan <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Alamat Lengkap Perusahaan <span className="text-destructive">*</span>
                       </label>
                       <textarea
                         rows={3}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="Jl. Samanhudi No. 37, Kebungson, Kec. Gresik, Jawa Timur 61114"
-                        className="w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                        className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-slate-400 shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                         required
                       />
                     </div>
@@ -674,15 +674,15 @@ export function ClientCreatePage() {
                 </div>
 
                 {/* Card 2: Brand Identity & Overview (Penyesuaian Profile Client) */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <Palette className="size-4 text-purple-600" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <Palette className="size-4 text-primary" />
                     Brand Identity &amp; Overview
                   </h2>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
                         Primary Palette 1 (Hex)
                       </label>
                       <div className="flex items-center gap-2">
@@ -690,19 +690,19 @@ export function ClientCreatePage() {
                           type="color"
                           value={color1}
                           onChange={(e) => setColor1(e.target.value)}
-                          className="size-9 rounded border border-slate-200 cursor-pointer"
+                          className="size-9 rounded border border-border cursor-pointer"
                         />
                         <input
                           type="text"
                           value={color1}
                           onChange={(e) => setColor1(e.target.value)}
-                          className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-mono uppercase"
+                          className="flex-1 rounded-lg border border-border bg-card px-3 py-2 text-xs font-mono uppercase"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
                         Primary Palette 2 (Hex)
                       </label>
                       <div className="flex items-center gap-2">
@@ -710,32 +710,32 @@ export function ClientCreatePage() {
                           type="color"
                           value={color2}
                           onChange={(e) => setColor2(e.target.value)}
-                          className="size-9 rounded border border-slate-200 cursor-pointer"
+                          className="size-9 rounded border border-border cursor-pointer"
                         />
                         <input
                           type="text"
                           value={color2}
                           onChange={(e) => setColor2(e.target.value)}
-                          className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-mono uppercase"
+                          className="flex-1 rounded-lg border border-border bg-card px-3 py-2 text-xs font-mono uppercase"
                         />
                       </div>
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                        <Mic className="size-3.5 text-slate-400" /> Tone of Voice
+                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <Mic className="size-3.5 text-muted-foreground" /> Tone of Voice
                       </label>
                       <input
                         type="text"
                         value={toneOfVoice}
                         onChange={(e) => setToneOfVoice(e.target.value)}
                         placeholder="Gunakan bahasa formal namun hangat..."
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
                       />
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
                         Company Overview
                       </label>
                       <textarea
@@ -743,12 +743,12 @@ export function ClientCreatePage() {
                         value={companyOverview}
                         onChange={(e) => setCompanyOverview(e.target.value)}
                         placeholder="Sejarah singkat, lini bisnis, dan positioning perusahaan..."
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
+                      <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-foreground">
                         <Target className="size-3 text-orange-600" /> Pain Points Klien
                       </label>
                       <textarea
@@ -756,112 +756,112 @@ export function ClientCreatePage() {
                         value={painPoints}
                         onChange={(e) => setPainPoints(e.target.value)}
                         placeholder="• Desain promosi lama kaku..."
-                        className="w-full rounded-md border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs text-orange-950"
+                        className="w-full rounded-lg border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs text-orange-950"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
-                        <Briefcase className="size-3 text-emerald-600" /> Tugas Kita (Agency Objectives)
+                      <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-foreground">
+                        <Briefcase className="size-3 text-success-foreground" /> Tugas Kita (Agency Objectives)
                       </label>
                       <textarea
                         rows={3}
                         value={agencyGoals}
                         onChange={(e) => setAgencyGoals(e.target.value)}
                         placeholder="• Rebranding aset digital premium..."
-                        className="w-full rounded-md border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs text-emerald-950"
+                        className="w-full rounded-lg border border-success/25 bg-success-soft/50 px-3 py-2 text-xs text-success-foreground"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Card 3: Pengaturan Timeline & Agenda Brief */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <CalendarClock className="size-4 text-blue-600" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-5 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <CalendarClock className="size-4 text-primary" />
                     Timeline &amp; Agenda Proyek Utama
                   </h2>
 
                   <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Tanggal Start Project <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Tanggal Start Project <span className="text-destructive">*</span>
                       </label>
                       <input
                         type="datetime-local"
                         value={startAt}
                         onChange={(e) => setStartAt(e.target.value)}
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Target Penyelesaian <span className="text-red-500">*</span>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Target Penyelesaian <span className="text-destructive">*</span>
                       </label>
                       <input
                         type="datetime-local"
                         value={targetAt}
                         onChange={(e) => setTargetAt(e.target.value)}
-                        className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-soft focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                         required
                       />
                     </div>
 
                     {/* Kalkulasi Display Box */}
-                    <div className="flex flex-col justify-between gap-2 rounded-md border border-[#99f6e4] bg-[#ccfbf1] p-3 text-[#0f766e] shadow-sm sm:flex-row sm:items-center md:col-span-2">
+                    <div className="flex flex-col justify-between gap-2 rounded-lg border border-[#99f6e4] bg-[#ccfbf1] p-3 text-[#0f766e] shadow-soft sm:flex-row sm:items-center md:col-span-2">
                       <div className="flex items-center space-x-2">
-                        <span className="size-2 animate-pulse rounded-full bg-emerald-500"></span>
+                        <span className="size-2 animate-pulse rounded-full bg-success"></span>
                         <span className="text-xs font-bold uppercase tracking-wider">
                           Kalkulasi Jangka Waktu :
                         </span>
                       </div>
-                      <div className="rounded border border-[#99f6e4] bg-white/50 px-3 py-1 font-mono text-sm font-bold tracking-wide">
+                      <div className="rounded border border-[#99f6e4] bg-card/50 px-3 py-1 font-mono text-sm font-bold tracking-wide">
                         {durationDisplay}
                       </div>
                     </div>
 
                     {/* Brief / Task Awal */}
-                    <div className="space-y-3 md:col-span-2 border-t border-slate-100 pt-3">
-                      <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <ClipboardList className="size-4 text-emerald-600" /> Agenda / Brief Task Awal
+                    <div className="space-y-3 md:col-span-2 border-t border-border pt-3">
+                      <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                        <ClipboardList className="size-4 text-success-foreground" /> Agenda / Brief Task Awal
                       </h3>
 
-                      <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                      <div className="space-y-3 rounded-lg border border-border bg-muted p-4">
                         <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                          <label className="mb-1 block text-xs font-semibold text-foreground">
                             Judul Agenda
                           </label>
                           <input
                             type="text"
                             value={briefJudul}
                             onChange={(e) => setBriefJudul(e.target.value)}
-                            className="w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                            className="w-full rounded border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                          <label className="mb-1 block text-xs font-semibold text-foreground">
                             Ringkasan Brief
                           </label>
                           <textarea
                             rows={2}
                             value={briefRingkasan}
                             onChange={(e) => setBriefRingkasan(e.target.value)}
-                            className="w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
+                            className="w-full rounded border border-border bg-card px-3 py-1.5 text-xs text-foreground"
                           />
                         </div>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                           <div>
-                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                               Prioritas
                             </label>
                             <select
                               value={briefPrioritas}
                               onChange={(e) => setBriefPrioritas(e.target.value)}
-                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs"
+                              className="w-full rounded border border-border bg-card px-2 py-1 text-xs"
                             >
                               <option value="Enterprise">Enterprise</option>
                               <option value="Client Marah">Client Marah</option>
@@ -870,13 +870,13 @@ export function ClientCreatePage() {
                             </select>
                           </div>
                           <div>
-                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                               PIC
                             </label>
                             <select
                               value={briefPic}
                               onChange={(e) => setBriefPic(e.target.value)}
-                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs"
+                              className="w-full rounded border border-border bg-card px-2 py-1 text-xs"
                             >
                               <option value="DS">DS (Dimas)</option>
                               <option value="AM">AM (Ammar)</option>
@@ -885,14 +885,14 @@ export function ClientCreatePage() {
                             </select>
                           </div>
                           <div>
-                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-xs font-semibold text-muted-foreground">
                               Deadline Task
                             </label>
                             <input
                               type="datetime-local"
                               value={briefDeadline}
                               onChange={(e) => setBriefDeadline(e.target.value)}
-                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs"
+                              className="w-full rounded border border-border bg-card px-2 py-1 text-xs"
                             />
                           </div>
                         </div>
@@ -902,70 +902,70 @@ export function ClientCreatePage() {
                 </div>
 
                 {/* Card 4: System Guardrails & Catatan Penting */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-                  <h2 className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <ShieldAlert className="size-4 text-rose-500" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft space-y-4">
+                  <h2 className="mb-2 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <ShieldAlert className="size-4 text-destructive" />
                     System Guardrails &amp; Catatan Penting
                   </h2>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                        <CheckCircle2 className="size-4 text-emerald-600" /> DO&apos;s (Wajib Dilakukan)
+                    <div className="rounded-lg border border-success/25 bg-success-soft/50 p-3">
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-success-foreground">
+                        <CheckCircle2 className="size-4 text-success-foreground" /> DO&apos;s (Wajib Dilakukan)
                       </label>
                       <textarea
                         rows={3}
                         value={dosRules}
                         onChange={(e) => setDosRules(e.target.value)}
-                        className="w-full rounded border border-emerald-200 bg-white p-2 text-xs text-emerald-950"
+                        className="w-full rounded border border-success/25 bg-card p-2 text-xs text-success-foreground"
                       />
                     </div>
 
-                    <div className="rounded-md border border-rose-200 bg-rose-50/50 p-3">
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-rose-800">
-                        <XCircle className="size-4 text-rose-600" /> DON&apos;Ts (Pantangan)
+                    <div className="rounded-lg border border-destructive/20 bg-destructive-soft/50 p-3">
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-destructive">
+                        <XCircle className="size-4 text-destructive" /> DON&apos;Ts (Pantangan)
                       </label>
                       <textarea
                         rows={3}
                         value={dontsRules}
                         onChange={(e) => setDontsRules(e.target.value)}
-                        className="w-full rounded border border-rose-200 bg-white p-2 text-xs text-rose-950"
+                        className="w-full rounded border border-destructive/20 bg-card p-2 text-xs text-destructive"
                       />
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                        <StickyNote className="size-4 text-amber-500" /> Catatan Penting Internal
+                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                        <StickyNote className="size-4 text-warning-foreground" /> Catatan Penting Internal
                       </label>
                       <textarea
                         rows={3}
                         value={catatanPenting}
                         onChange={(e) => setCatatanPenting(e.target.value)}
-                        className="w-full rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-800"
+                        className="w-full rounded-lg border border-border bg-card p-3 text-xs text-foreground"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Card 5: Kredensial & Aset Digital */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <ShieldCheck className="size-4 text-rose-500" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-2 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <ShieldCheck className="size-4 text-destructive" />
                     Daftar Aset Digital &amp; Kredensial Klien
                   </h2>
 
                   <div className="space-y-4">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                      <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                        <Key className="size-3.5 text-slate-500" /> Akun Utama Klien (Master Email)
+                    <div className="rounded-lg border border-border bg-muted p-4">
+                      <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                        <Key className="size-3.5 text-muted-foreground" /> Akun Utama Klien (Master Email)
                       </h3>
-                      <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800">
+                      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft p-2 text-xs text-warning-foreground">
                         Password, recovery code, dan secret 2FA belum dapat disimpan dengan aman. Simpan hanya username/metadata di sini; jangan masukkan rahasia sampai Secure Vault terenkripsi tersedia.
                       </p>
 
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                          <label className="mb-1 block text-xs font-semibold text-foreground">
                             Email Utama / Username
                           </label>
                           <input
@@ -973,10 +973,10 @@ export function ClientCreatePage() {
                             value={masterEmail}
                             onChange={(e) => setMasterEmail(e.target.value)}
                             placeholder="admin@domainklien.com"
-                            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
                           />
                         </div>
-                        <div className="flex items-center rounded-md border border-dashed border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                        <div className="flex items-center rounded-lg border border-dashed border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-foreground">
                           Kolom password dinonaktifkan sampai penyimpanan terenkripsi tersedia.
                         </div>
                       </div>
@@ -984,7 +984,7 @@ export function ClientCreatePage() {
 
                     {/* Custom Accounts Repeater */}
                     <div>
-                      <h3 className="mb-2 text-xs font-bold text-slate-800">
+                      <h3 className="mb-2 text-xs font-bold text-foreground">
                         Daftar Akun Lainnya (Medsos, Web, API, dll)
                       </h3>
 
@@ -992,10 +992,10 @@ export function ClientCreatePage() {
                         {accounts.map((acc, index) => (
                           <div
                             key={acc.id}
-                            className="group relative flex flex-col items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 md:flex-row"
+                            className="group relative flex flex-col items-end gap-3 rounded-lg border border-border bg-card p-3 md:flex-row"
                           >
                             <div className="w-full md:w-1/4">
-                              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                              <label className="mb-1 block text-xs font-bold uppercase text-muted-foreground">
                                 Platform
                               </label>
                               <input
@@ -1008,11 +1008,11 @@ export function ClientCreatePage() {
                                     ),
                                   )
                                 }
-                                className="w-full rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                                className="w-full rounded border border-border bg-muted px-2.5 py-1.5 text-xs"
                               />
                             </div>
                             <div className="w-full md:w-1/4">
-                              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                              <label className="mb-1 block text-xs font-bold uppercase text-muted-foreground">
                                 Username
                               </label>
                               <input
@@ -1025,14 +1025,14 @@ export function ClientCreatePage() {
                                     ),
                                   )
                                 }
-                                className="w-full rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                                className="w-full rounded border border-border bg-muted px-2.5 py-1.5 text-xs"
                               />
                             </div>
-                            <div className="w-full md:w-1/4 flex items-center text-[10px] text-amber-700">
+                            <div className="w-full md:w-1/4 flex items-center text-xs text-warning-foreground">
                               Password belum tersedia di Secure Vault dan tidak boleh dimasukkan di form ini.
                             </div>
                             <div className="w-full md:w-1/4">
-                              <label className="mb-1 block text-[10px] font-bold uppercase text-slate-500">
+                              <label className="mb-1 block text-xs font-bold uppercase text-muted-foreground">
                                 Note
                               </label>
                               <input
@@ -1045,7 +1045,7 @@ export function ClientCreatePage() {
                                     ),
                                   )
                                 }
-                                className="w-full rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                                className="w-full rounded border border-border bg-muted px-2.5 py-1.5 text-xs"
                               />
                             </div>
                           </div>
@@ -1055,7 +1055,7 @@ export function ClientCreatePage() {
                       <button
                         type="button"
                         onClick={() => setAccounts((rows) => [...rows, createEmptyAccountRow()])}
-                        className="mt-3 flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                        className="mt-3 flex items-center gap-1.5 rounded-lg border border-destructive/20 bg-destructive-soft px-3 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive-soft"
                       >
                         <Plus className="size-3.5" /> Tambah Akun / Kredensial
                       </button>
@@ -1064,21 +1064,21 @@ export function ClientCreatePage() {
                 </div>
 
                 {/* Card 6: Dokumen Pendukung */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <FolderOpen className="size-4 text-amber-500" />
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <FolderOpen className="size-4 text-warning-foreground" />
                     Dokumen Pendukung
                   </h2>
 
                   <div
                     onClick={() => document.getElementById("doc-upload-input")?.click()}
-                    className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50"
+                    className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted p-6 text-center cursor-pointer hover:border-border hover:bg-muted"
                   >
-                    <CloudUpload className="mb-2 size-7 text-blue-500" />
-                    <span className="text-xs font-bold text-slate-800">
+                    <CloudUpload className="mb-2 size-7 text-primary" />
+                    <span className="text-xs font-bold text-foreground">
                       Klik untuk unggah atau seret file
                     </span>
-                    <span className="mt-1 text-[10px] text-slate-500">
+                    <span className="mt-1 text-xs text-muted-foreground">
                       PDF, DOCX, JPG, PNG · Maks. 10 MB per file
                     </span>
                     <input
@@ -1095,7 +1095,7 @@ export function ClientCreatePage() {
                       {documents.map((file, index) => (
                         <div
                           key={index}
-                          className="flex items-center justify-between rounded border bg-slate-50 p-2 text-xs"
+                          className="flex items-center justify-between rounded border bg-muted p-2 text-xs"
                         >
                           <span className="truncate">
                             {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB
@@ -1103,7 +1103,7 @@ export function ClientCreatePage() {
                           <button
                             type="button"
                             onClick={() => removeDoc(index)}
-                            className="text-red-600"
+                            className="text-destructive"
                           >
                             Hapus
                           </button>
@@ -1117,20 +1117,20 @@ export function ClientCreatePage() {
               {/* Kolom Kanan (4 Cols) - Klasifikasi & Aksi */}
               <div className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                 {/* Card 5: Klasifikasi & Penugasan */}
-                <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                    <Tags className="size-4 text-purple-600" />
+                <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-2 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                    <Tags className="size-4 text-primary" />
                     Klasifikasi &amp; Penugasan
                   </h2>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                      Status Client / Project <span className="text-red-500">*</span>
+                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                      Status Client / Project <span className="text-destructive">*</span>
                     </label>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none"
                     >
                       <option value="active">🟢 Active Partner</option>
                       <option value="on-hold">🔴 On Hold</option>
@@ -1140,13 +1140,13 @@ export function ClientCreatePage() {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
                       Prioritas Layanan
                     </label>
                     <select
                       value={priority}
                       onChange={(e) => setPriority(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none"
                     >
                       <option value="enterprise">Enterprise (High Priority)</option>
                       <option value="standard">Standard</option>
@@ -1155,7 +1155,7 @@ export function ClientCreatePage() {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
                       Label Kategori (Tags)
                     </label>
                     <input
@@ -1163,22 +1163,22 @@ export function ClientCreatePage() {
                       value={tagsInput}
                       onChange={(e) => setTagsInput(e.target.value)}
                       placeholder="Cth: Umrah, Tour & Travel"
-                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none"
                     />
-                    <p className="mt-1 text-[10px] text-slate-500">Pisahkan dengan tanda koma (,)</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Pisahkan dengan tanda koma (,)</p>
                   </div>
                 </div>
 
                 {/* Card 6: Tombol Aksi Simpan */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <p className="mb-4 text-[11px] leading-relaxed text-slate-500">
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
                     Dengan menyimpan form ini, Workspace Proyek, Profile Client, dan Agenda Timeline baru akan secara otomatis dibuat.
                   </p>
                   <div className="flex flex-col gap-2.5">
                     <button
                       type="submit"
                       disabled={busy}
-                      className="flex w-full items-center justify-center space-x-2 rounded-md bg-[#003837] px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#022e2d] disabled:opacity-50"
+                      className="flex w-full items-center justify-center space-x-2 rounded-lg bg-[#003837] px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-soft transition hover:bg-[#022e2d] disabled:opacity-50"
                     >
                       <Save className="size-4" />
                       <span>{busy ? "Menyimpan Klien..." : "Simpan Klien Baru"}</span>
@@ -1187,7 +1187,7 @@ export function ClientCreatePage() {
                       type="button"
                       disabled={busy}
                       onClick={() => void navigate({ to: "/clients" })}
-                      className="flex w-full items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+                      className="flex w-full items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-soft transition hover:bg-muted disabled:opacity-50"
                     >
                       Batalkan
                     </button>
