@@ -54,6 +54,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { ClientData } from "./ClientDialog";
 import { aiClientField } from "@/lib/clients/client-ai.functions";
 import type { ClientAiField } from "@/lib/clients/client-ai-shared";
@@ -656,50 +658,50 @@ export function ClientDetailWorkspace({
   };
 
   return (
-    <div className="w-full min-w-0 text-slate-800">
+    <div className="min-h-screen w-full min-w-0 bg-canvas text-foreground">
       {/* Modal Impor dari Workboard */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-lg border border-border bg-background shadow-card transition-all">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4 backdrop-blur-xs">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-lg border border-border bg-background shadow-soft transition-all">
             {/* Modal Header */}
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-primary px-4 py-4 text-primary-foreground sm:px-6">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex size-8 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
+                <div className="flex size-8 items-center justify-center rounded-lg border border-border/30 bg-primary/20 text-primary">
                   <KanbanSquare className="size-4" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">
                     Impor Task dari /workboard
                   </h3>
-                  <p className="text-[11px] text-emerald-200/80">
+                  <p className="text-xs text-primary/80">
                     Pilih task aktif untuk di-sinkronisasikan ke form agenda &amp; timeline klien
                   </p>
                 </div>
               </div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1 text-muted-foreground transition hover:bg-card/10 hover:text-primary-foreground"
               >
                 <X className="size-4" />
-              </button>
+              </Button>
             </div>
 
             {/* Search & Filter Bar */}
-            <div className="flex flex-col items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4 text-xs sm:flex-row">
+            <div className="flex flex-col items-center justify-between gap-3 border-b border-border bg-muted/50 p-4 text-xs sm:flex-row">
               <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-2.5 size-3.5 text-slate-400" />
-                <input
+                <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+                <Input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari task atau penanggung jawab..."
-                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-card py-1.5 pl-9 pr-3 text-xs text-foreground placeholder-slate-400 focus:border-border focus:outline-none"
                 />
               </div>
-              <span className="min-w-0 break-all self-end text-[11px] text-muted-foreground sm:self-center">
+              <span className="min-w-0 break-all self-end text-xs text-muted-foreground sm:self-center">
                 Tersambung ke repositori:{" "}
-                <strong className="font-semibold text-emerald-700">
+                <strong className="font-semibold text-primary">
                   /workboard/{client.name.toLowerCase().replace(/\s+/g, "-")}
                 </strong>
               </span>
@@ -708,19 +710,19 @@ export function ClientDetailWorkspace({
             {/* List of Workboard Tasks */}
             <div className="max-h-[380px] space-y-3 overflow-y-auto p-4 sm:p-5">
               {filteredWorkboardTasks.length === 0 ? (
-                <div className="py-8 text-center text-slate-400">
-                  <Inbox className="mx-auto mb-2 size-8 text-slate-300" />
+                <div className="py-8 text-center text-muted-foreground">
+                  <Inbox className="mx-auto mb-2 size-8 text-muted-foreground" />
                   <p className="text-xs">Tidak ditemukan task workboard yang cocok.</p>
                 </div>
               ) : (
                 filteredWorkboardTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-400 hover:shadow-md sm:flex-row sm:items-center"
+                    className="flex flex-col items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 transition hover:border-border hover:shadow-soft sm:flex-row sm:items-center"
                   >
                     <div className="flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[10px] font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-muted-foreground">
                           #{task.id}
                         </span>
                         <span
@@ -728,37 +730,37 @@ export function ClientDetailWorkspace({
                         >
                           {task.prioritas}
                         </span>
-                        <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                          <Clock className="size-3 text-slate-400" /> {task.deadlineDisplay}
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="size-3 text-muted-foreground" /> {task.deadlineDisplay}
                         </span>
                       </div>
-                      <h4 className="text-xs font-bold text-slate-900 sm:text-sm">{task.judul}</h4>
-                      <p className="text-[11px] font-semibold text-emerald-800">
+                      <h4 className="text-xs font-bold text-foreground sm:text-sm">{task.judul}</h4>
+                      <p className="text-xs font-semibold text-primary">
                         {task.clientProyek}
                       </p>
-                      <p className="line-clamp-2 text-[11px] text-slate-500">{task.ringkasan}</p>
+                      <p className="line-clamp-2 text-xs text-muted-foreground">{task.ringkasan}</p>
                       <div className="flex items-center gap-2 pt-1">
-                        <span className="flex size-5 items-center justify-center rounded-full bg-slate-800 text-[8px] font-bold text-white">
+                        <span className="flex size-5 items-center justify-center rounded-full bg-foreground text-xs font-bold text-primary-foreground">
                           {task.pic}
                         </span>
-                        <span className="text-[10px] font-medium text-slate-600">
+                        <span className="text-xs font-medium text-muted-foreground">
                           PIC: {task.pic}
                         </span>
                         {task.perluKonfirmasi && (
-                          <span className="max-w-xs truncate rounded bg-amber-100 px-2 py-0.5 text-[9px] font-medium text-amber-800">
+                          <span className="max-w-xs truncate rounded bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
                             ⚠️ {task.perluKonfirmasi}
                           </span>
                         )}
                       </div>
                     </div>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => applyWorkboardTask(task)}
-                      className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                      className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
                     >
                       <Download className="size-3.5" />
                       <span>Terapkan ke Form</span>
-                    </button>
+                    </Button>
                   </div>
                 ))
               )}
@@ -766,16 +768,16 @@ export function ClientDetailWorkspace({
 
             {/* Modal Footer */}
             <div className="grid gap-3 border-t border-border bg-subtle px-4 py-3 text-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Tip: Mengimpor task otomatis mengisi judul, assignee, deadline, dan deskripsi.
               </p>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg border border-slate-300 px-4 py-1.5 font-semibold text-slate-600 hover:bg-white transition"
+                className="rounded-lg border border-border px-4 py-1.5 font-semibold text-muted-foreground hover:bg-card transition"
               >
                 Tutup
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -786,22 +788,22 @@ export function ClientDetailWorkspace({
         {/* Main Workspace Area */}
         <main className="min-w-0 space-y-4">
           {/* 1. Client Profile Header Card */}
-          <section className="relative overflow-hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="pointer-events-none absolute right-0 top-0 h-full w-64 bg-gradient-to-l from-slate-50 to-transparent opacity-50"></div>
+          <section className="relative overflow-hidden rounded-lg border border-border bg-card p-4 shadow-soft">
+            <div className="pointer-events-none absolute right-0 top-0 h-full w-64 bg-gradient-to-l from-muted/50 to-transparent opacity-50"></div>
 
             <div className="relative z-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div className="flex min-w-0 items-start gap-3">
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={onBack}
-                  className="mt-1.5 rounded border border-slate-200 p-1 text-slate-500 transition hover:bg-slate-50"
+                  className="mt-1.5 rounded border border-border p-1 text-muted-foreground transition hover:bg-muted/50"
                   title="Back to Companies"
                 >
                   <ChevronLeft className="size-4" />
-                </button>
+                </Button>
 
                 <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-card p-1 shadow-soft">
                     {logoUrl ? (
                       <img
                         src={logoUrl}
@@ -809,22 +811,22 @@ export function ClientDetailWorkspace({
                         className="size-full rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex size-full items-center justify-center rounded-full bg-gradient-to-br from-[#c9a75d] to-[#a67c27] text-center font-serif text-xs font-bold leading-none text-white">
+                      <div className="flex size-full items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary text-center font-serif text-xs font-bold leading-none text-primary-foreground">
                         {client.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="text-xl font-bold tracking-tight text-slate-900">
+                      <h1 className="text-xl font-bold tracking-tight text-foreground">
                         {client.name}
                       </h1>
-                      <span className="inline-flex items-center space-x-1 rounded border border-[#fde68a] bg-[#fff8eb] px-2 py-0.5 text-[10px] font-medium text-[#d97706]">
-                        <span className="size-1.5 rounded-full bg-[#f59e0b]"></span>
+                      <span className="inline-flex items-center space-x-1 rounded border border-border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        <span className="size-1.5 rounded-full bg-primary"></span>
                         <span className="capitalize">{client.clientStatus || "Active Partner"}</span>
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-muted-foreground">
                       {client.legalName || client.name} · {client.industry || "Travel Umrah & Haji"}
                     </p>
                   </div>
@@ -833,9 +835,9 @@ export function ClientDetailWorkspace({
             </div>
 
             {/* Sub-Navigation Tabs */}
-            <div className="relative z-10 mt-5 flex items-center justify-between overflow-x-auto border-t border-slate-100 pt-3 text-xs">
+            <div className="relative z-10 mt-5 flex items-center justify-between overflow-x-auto border-t border-border pt-3 text-xs">
               <div className="flex items-center space-x-5" id="tab-nav-container">
-                <button
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("profile")}
                   className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
@@ -844,10 +846,10 @@ export function ClientDetailWorkspace({
                       : "border-b-2 border-transparent text-slate-500 hover:text-slate-800"
                   }`}
                 >
-                  <LayoutTemplate className="size-4 text-emerald-600" />
+                  <LayoutTemplate className="size-4 text-primary" />
                   <span>Profile Client</span>
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("timeline")}
                   className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
@@ -858,8 +860,8 @@ export function ClientDetailWorkspace({
                 >
                   <Activity className="size-3.5" />
                   <span>Timeline / Agenda</span>
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("assets")}
                   className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
@@ -870,8 +872,8 @@ export function ClientDetailWorkspace({
                 >
                   <ShieldCheck className="size-3.5" />
                   <span>Daftar Aset Digital &amp; Kredensial</span>
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   onClick={() => setActiveTab("documents")}
                   className={`flex items-center space-x-1.5 pb-1 whitespace-nowrap transition-all ${
@@ -882,7 +884,7 @@ export function ClientDetailWorkspace({
                 >
                   <FileText className="size-3.5" />
                   <span>Dokumen Pendukung</span>
-                </button>
+                </Button>
               </div>
             </div>
           </section>
@@ -890,20 +892,20 @@ export function ClientDetailWorkspace({
           {/* TAB CONTENT: PROFILE CLIENT */}
           {activeTab === "profile" && (
             <div className="space-y-5 animate-fade-in">
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-slate-900">Brand Profile Tersimpan</h2>
-                    <button type="button" onClick={() => setEditingBrandProfile((value) => !value)} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50">
+                    <h2 className="text-sm font-bold text-foreground">Brand Profile Tersimpan</h2>
+                    <Button variant="ghost" type="button" onClick={() => setEditingBrandProfile((value) => !value)} className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted/50">
                       {editingBrandProfile ? "Tutup Edit" : "Edit Profile"}
-                    </button>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                    </Button>
+                    <span className="rounded-full bg-muted/50 px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                       Prioritas {dbData?.brandProfile?.service_priority || "standard"}
                     </span>
                   </div>
-                  <div className="mb-4 flex items-center gap-3 text-[11px] text-slate-600">
+                  <div className="mb-4 flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><i className="size-4 rounded border" style={{ backgroundColor: dbData?.brandProfile?.primary_color || "#C9A75D" }} /> Warna utama</span>
                     <span className="flex items-center gap-1.5"><i className="size-4 rounded border" style={{ backgroundColor: dbData?.brandProfile?.secondary_color || "#003837" }} /> Warna sekunder</span>
-                    {dbData?.brandProfile?.tags?.map((tag: string) => <span key={tag} className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">{tag}</span>)}
+                    {dbData?.brandProfile?.tags?.map((tag: string) => <span key={tag} className="rounded-full bg-primary/10 px-2 py-1 text-primary">{tag}</span>)}
                   </div>
                   {editingBrandProfile ? (
                     <form onSubmit={handleSaveBrandProfile} className="grid gap-3 sm:grid-cols-2">
@@ -913,45 +915,45 @@ export function ClientDetailWorkspace({
                         ["do_rules", "DOs"], ["dont_rules", "DONTs"],
                         ["important_notes", "Catatan Penting"], ["vault_notes", "Catatan Vault"],
                       ] as const).map(([key, label]) => (
-                        <label key={key} className="space-y-1 text-[10px] font-semibold uppercase text-slate-500">
+                        <label key={key} className="space-y-1 text-xs font-semibold text-muted-foreground">
                           <span className="flex items-center justify-between gap-2">
                             {label}
-                            <button type="button" onClick={() => void handleGenerateBrandField(key)} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold normal-case text-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
+                            <Button variant="ghost" type="button" onClick={() => void handleGenerateBrandField(key)} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-lg border border-border bg-primary/10 px-2 py-1 text-xs font-semibold normal-case text-primary hover:bg-primary/10 disabled:opacity-50">
                               <Sparkles className="size-3" />{generatingBrandField === key ? "Generating..." : "Generate AI"}
-                            </button>
+                            </Button>
                           </span>
-                          <textarea rows={3} value={String(brandProfileForm[key] || "")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs font-normal normal-case text-slate-700" />
+                          <Textarea rows={3} value={String(brandProfileForm[key] || "")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-lg border border-border bg-card p-2 text-xs font-normal normal-case text-foreground" />
                         </label>
                       ))}
-                      <label className="space-y-1 text-[10px] font-semibold uppercase text-slate-500">
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">
                         <span className="flex items-center justify-between gap-2">Warna Utama
-                          <button type="button" onClick={() => void handleGenerateBrandField("primary_color")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold normal-case text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "primary_color" ? "Generating..." : "Generate AI"}</button>
+                          <Button variant="ghost" type="button" onClick={() => void handleGenerateBrandField("primary_color")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-lg border border-border bg-primary/10 px-2 py-1 text-xs font-semibold normal-case text-primary hover:bg-primary/10 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "primary_color" ? "Generating..." : "Generate AI"}</Button>
                         </span>
-                        <input type="color" value={String(brandProfileForm.primary_color || "#C9A75D")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, primary_color: event.target.value }))} className="h-9 w-full rounded border border-slate-200" />
+                        <Input type="color" value={String(brandProfileForm.primary_color || "#C9A75D")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, primary_color: event.target.value }))} className="h-9 w-full rounded border border-border" />
                       </label>
-                      <label className="space-y-1 text-[10px] font-semibold uppercase text-slate-500">
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">
                         <span className="flex items-center justify-between gap-2">Warna Sekunder
-                          <button type="button" onClick={() => void handleGenerateBrandField("secondary_color")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold normal-case text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "secondary_color" ? "Generating..." : "Generate AI"}</button>
+                          <Button variant="ghost" type="button" onClick={() => void handleGenerateBrandField("secondary_color")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-lg border border-border bg-primary/10 px-2 py-1 text-xs font-semibold normal-case text-primary hover:bg-primary/10 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "secondary_color" ? "Generating..." : "Generate AI"}</Button>
                         </span>
-                        <input type="color" value={String(brandProfileForm.secondary_color || "#003837")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, secondary_color: event.target.value }))} className="h-9 w-full rounded border border-slate-200" />
+                        <Input type="color" value={String(brandProfileForm.secondary_color || "#003837")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, secondary_color: event.target.value }))} className="h-9 w-full rounded border border-border" />
                       </label>
-                      <label className="space-y-1 text-[10px] font-semibold uppercase text-slate-500">
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">
                         <span className="flex items-center justify-between gap-2">Tags (pisahkan koma)
-                          <button type="button" onClick={() => void handleGenerateBrandField("tags")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold normal-case text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "tags" ? "Generating..." : "Generate AI"}</button>
+                          <Button variant="ghost" type="button" onClick={() => void handleGenerateBrandField("tags")} disabled={generatingBrandField !== null} className="inline-flex items-center gap-1 rounded-lg border border-border bg-primary/10 px-2 py-1 text-xs font-semibold normal-case text-primary hover:bg-primary/10 disabled:opacity-50"><Sparkles className="size-3" />{generatingBrandField === "tags" ? "Generating..." : "Generate AI"}</Button>
                         </span>
-                        <input value={String(brandProfileForm.tags || "")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, tags: event.target.value }))} className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs font-normal normal-case text-slate-700" />
+                        <Input value={String(brandProfileForm.tags || "")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, tags: event.target.value }))} className="w-full rounded-lg border border-border bg-card p-2 text-xs font-normal normal-case text-foreground" />
                       </label>
-                      <label className="space-y-1 text-[10px] font-semibold uppercase text-slate-500">
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">
                         Prioritas Layanan
-                        <select value={String(brandProfileForm.service_priority || "standard")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, service_priority: event.target.value }))} className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs font-normal normal-case text-slate-700">
+                        <select value={String(brandProfileForm.service_priority || "standard")} onChange={(event) => setBrandProfileForm((current) => ({ ...current, service_priority: event.target.value }))} className="w-full rounded-lg border border-border bg-card p-2 text-xs font-normal normal-case text-foreground">
                           <option value="standard">Standard</option>
                           <option value="priority">Priority</option>
                           <option value="enterprise">Enterprise</option>
                         </select>
                       </label>
                       <div className="flex items-end justify-end gap-2 sm:col-span-2">
-                        <button type="button" onClick={() => setEditingBrandProfile(false)} className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-600">Batal</button>
-                        <button type="submit" disabled={busy} className="rounded-md bg-[#003837] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan Profile"}</button>
+                        <Button variant="ghost" type="button" onClick={() => setEditingBrandProfile(false)} className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">Batal</Button>
+                        <Button variant="ghost" type="submit" disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan Profile"}</Button>
                       </div>
                     </form>
                   ) : dbData?.brandProfile ? (
@@ -966,41 +968,41 @@ export function ClientDetailWorkspace({
                         ["Catatan Penting", dbData.brandProfile.important_notes],
                         ["Catatan Vault", dbData.brandProfile.vault_notes],
                       ].filter((item) => item[1]).map(([label, value]) => (
-                        <div key={label} className="rounded-lg bg-slate-50 p-3">
-                          <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</h3>
-                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-700">{value}</p>
+                        <div key={label} className="rounded-lg bg-muted/50 p-3">
+                          <h3 className="mb-1 text-xs font-bold tracking-wide text-muted-foreground">{label}</h3>
+                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">{value}</p>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-500">Belum ada brand profile. Klik Edit Profile untuk membuatnya.</p>
+                    <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada brand profile. Klik Edit Profile untuk membuatnya.</p>
                   )}
                 </section>
 
               {/* ✨ AI PROFILE BUILDER WIDGET ✨ */}
-              <div className="relative mb-6 overflow-hidden rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white shadow-sm">
+              <div className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/50 shadow-soft">
                 <div className="pointer-events-none absolute right-0 top-0 p-8 opacity-20">
-                  <div className="size-32 rounded-full bg-emerald-400 blur-3xl"></div>
+                  <div className="size-32 rounded-full bg-primary/10 blur-3xl"></div>
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between border-b border-emerald-100 px-5 py-4">
+                <div className="relative z-10 flex items-center justify-between border-b border-border px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-md">
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
                       <Sparkles className="size-4" />
                     </div>
                     <div>
-                      <h2 className="mb-1 text-sm font-bold leading-none text-slate-900">
+                      <h2 className="mb-1 text-sm font-bold leading-none text-foreground">
                         Sumber Data Profil
                       </h2>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-muted-foreground">
                         Simpan sumber brand dan brief ke database. Tidak ada pemanggilan AI eksternal atau token Lovable.
                       </p>
                     </div>
                   </div>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     onClick={() => setShowAIPanel(!showAIPanel)}
-                    className="flex items-center gap-1.5 rounded-md bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-200"
+                    className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
                   >
                     {showAIPanel ? (
                       <>
@@ -1011,13 +1013,13 @@ export function ClientDetailWorkspace({
                         <ChevronDown className="size-3.5" /> Tampilkan Sumber Profil
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
 
                 {showAIPanel && (
                   <div className="relative z-10 block p-5">
                     <div className="mb-5 flex flex-wrap gap-2">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("upload")}
                         className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
@@ -1027,8 +1029,8 @@ export function ClientDetailWorkspace({
                         }`}
                       >
                         <FileUp className="size-3.5" /> Upload File
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("link")}
                         className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
@@ -1038,8 +1040,8 @@ export function ClientDetailWorkspace({
                         }`}
                       >
                         <LinkIcon className="size-3.5" /> Link / URL
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("social")}
                         className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
@@ -1049,8 +1051,8 @@ export function ClientDetailWorkspace({
                         }`}
                       >
                         <Instagram className="size-3.5" /> Social Media
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setAITab("prompt")}
                         className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition ${
@@ -1060,25 +1062,25 @@ export function ClientDetailWorkspace({
                         }`}
                       >
                         <MessageSquareDashed className="size-3.5" /> Custom Prompt
-                      </button>
+                      </Button>
                     </div>
 
                     {/* Content Section */}
                     {aiTab === "upload" && (
                       <div
                         onClick={() => document.getElementById("ai-file-input")?.click()}
-                        className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-emerald-200 bg-white p-6 text-center cursor-pointer transition-colors hover:bg-emerald-50"
+                        className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer transition-colors hover:bg-primary/10"
                       >
-                        <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 transition-transform group-hover:scale-110">
+                        <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform group-hover:scale-110">
                           <CloudUpload className="size-5" />
                         </div>
-                        <h3 className="mb-1 text-xs font-bold text-slate-700">
+                        <h3 className="mb-1 text-xs font-bold text-foreground">
                           Upload Brand Guideline / Company Profile / Brief
                         </h3>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-xs text-muted-foreground">
                           PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, WEBP · Maks. 20 MB.
                         </p>
-                        <input
+                        <Input
                           type="file"
                           id="ai-file-input"
                           accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
@@ -1090,83 +1092,83 @@ export function ClientDetailWorkspace({
 
                     {aiTab === "link" && (
                       <div className="space-y-2">
-                        <label className="text-xs font-semibold text-slate-700">
+                        <label className="text-xs font-semibold text-foreground">
                           Masukkan URL Website atau Landing Page Klien:
                         </label>
-                        <input
+                        <Input
                           type="url"
                           value={brandSourceUrl}
                           onChange={(e) => setBrandSourceUrl(e.target.value)}
                           placeholder="https://example.com"
-                          className="w-full rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
                       </div>
                     )}
 
                     {aiTab === "social" && (
                       <div className="space-y-2">
-                        <label className="text-xs font-semibold text-slate-700">
+                        <label className="text-xs font-semibold text-foreground">
                           Username Instagram / Facebook / TikTok Klien:
                         </label>
-                        <input
+                        <Input
                           type="text"
                           value={brandSourceSocial}
                           onChange={(e) => setBrandSourceSocial(e.target.value)}
                           placeholder="@username"
-                          className="w-full rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
                       </div>
                     )}
 
                     {aiTab === "prompt" && (
                       <div className="space-y-2">
-                        <label className="text-xs font-semibold text-slate-700">
+                        <label className="text-xs font-semibold text-foreground">
                           Instruksi Khusus Profil Brand:
                         </label>
-                        <textarea
+                        <Textarea
                           rows={2}
                           value={brandSourcePrompt}
                           onChange={(e) => setBrandSourcePrompt(e.target.value)}
                           placeholder="Instruksi khusus tentang profil, tone, dan batasan brand..."
-                          className="w-full rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
                       </div>
                     )}
 
                     <div className="mt-5 flex justify-end">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => void handleSaveBrandSource()}
                         disabled={busy}
-                        className="flex items-center gap-2 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:shadow-lg disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-soft transition-all hover:shadow-soft disabled:opacity-50"
                       >
                         <Save className="size-4" />
                         {busy ? "Menyimpan..." : "Simpan Sumber Profil"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
               </div>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900">Sumber Profil Tersimpan</h2>
-                  <span className="text-[10px] text-slate-500">{dbData?.brandAssets?.length ?? 0} sumber</span>
+                  <h2 className="text-sm font-bold text-foreground">Sumber Profil Tersimpan</h2>
+                  <span className="text-xs text-muted-foreground">{dbData?.brandAssets?.length ?? 0} sumber</span>
                 </div>
                 {dbData?.brandAssets?.length ? (
                   <div className="space-y-2">
                     {dbData.brandAssets.map((source: DBRow) => (
-                      <div key={source.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3">
+                      <div key={source.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-slate-800">{source.name}</p>
-                          <p className="mt-1 break-all text-[11px] text-slate-600">{source.value || (source.file_path ? "File privat tersimpan di client-files" : source.notes || "Metadata tersimpan")}</p>
+                          <p className="text-xs font-semibold text-foreground">{source.name}</p>
+                          <p className="mt-1 break-all text-xs text-muted-foreground">{source.value || (source.file_path ? "File privat tersimpan di client-files" : source.notes || "Metadata tersimpan")}</p>
                         </div>
-                        <span className="rounded-full bg-white px-2 py-1 text-[9px] font-semibold uppercase text-slate-500">{source.asset_type}</span>
+                        <span className="rounded-full bg-card px-2 py-1 text-xs font-semibold text-muted-foreground">{source.asset_type}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-500">Belum ada sumber profil. Tambahkan URL, akun sosial, prompt, atau file guideline melalui panel di atas.</p>
+                  <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada sumber profil. Tambahkan URL, akun sosial, prompt, atau file guideline melalui panel di atas.</p>
                 )}
               </section>
             </div>
@@ -1176,132 +1178,132 @@ export function ClientDetailWorkspace({
           {activeTab === "timeline" && (
             <div className="mt-2 grid grid-cols-1 gap-5 items-start lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-8">
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <div className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">
+                <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
+                  <div className="flex flex-col justify-between gap-3 border-b border-border bg-muted/50 px-5 py-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-100 text-emerald-600">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-primary/10 text-primary">
                         <ClipboardList className="size-4" />
                       </div>
                       <div>
-                        <h2 className="mb-1 text-sm font-bold leading-none text-slate-900">
+                        <h2 className="mb-1 text-sm font-bold leading-none text-foreground">
                           Tambah Aktivitas / Agenda Baru
                         </h2>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-muted-foreground">
                           Format sinkron dengan struktur Brief &amp; Task dari halaman /workboard.
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => setIsModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-400 hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-border hover:bg-primary/10"
                       >
-                        <DownloadCloud className="size-3.5 text-emerald-600" />
+                        <DownloadCloud className="size-3.5 text-primary" />
                         <span>Impor dari /workboard</span>
-                        <span className="ml-1 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                        <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
                           4 Tersedia
                         </span>
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   <form id="form-timeline" onSubmit={handleTimelineSubmit} className="space-y-5 p-5 sm:p-6">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Judul <span className="text-red-500">*</span>
+                      <label className="mb-1 block text-xs font-semibold text-foreground">
+                        Judul <span className="text-destructive">*</span>
                       </label>
-                      <input
+                      <Input
                         id="brief-judul"
                         type="text"
                         value={judul}
                         onChange={(e) => setJudul(e.target.value)}
                         placeholder="Cth: Revisi Desain Spanduk Air Zam Zam — V3"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="w-full rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm font-bold text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700">
+                      <label className="mb-1 flex items-center justify-between text-xs font-semibold text-foreground">
                         <span>Client / Proyek</span>
-                        <span className="text-[10px] font-normal text-slate-400">
+                        <span className="text-xs font-normal text-muted-foreground">
                           Nama Perusahaan · Sub-proyek / Kampanye
                         </span>
                       </label>
                       <div className="relative">
-                        <Briefcase className="absolute left-3 top-2.5 size-4 text-slate-400" />
-                        <input
+                        <Briefcase className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                        <Input
                           id="brief-client-proyek"
                           type="text"
                           value={clientProyek}
                           onChange={(e) => setClientProyek(e.target.value)}
                           placeholder="Cth: PT. Maju Mundur Bersama · Spanduk Keberangkatan Umrah"
-                          className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-800 placeholder-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-xs font-medium text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold text-foreground">
                         Ringkasan
                       </label>
-                      <textarea
+                      <Textarea
                         id="brief-ringkasan"
                         rows={2}
                         value={ringkasan}
                         onChange={(e) => setRingkasan(e.target.value)}
                         placeholder="Client meminta perbaikan pada preview: ukuran logo dan kontras font..."
-                        className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-800 placeholder-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="w-full resize-y rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs leading-relaxed text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                        <Layers className="size-3.5 text-slate-400" /> Spesifikasi Teknis
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <Layers className="size-3.5 text-muted-foreground" /> Spesifikasi Teknis
                       </label>
-                      <input
+                      <Input
                         id="brief-spesifikasi"
                         type="text"
                         value={spesifikasi}
                         onChange={(e) => setSpesifikasi(e.target.value)}
                         placeholder="Cth: Landscape 3m × 1m · Flexi 340gsm · mata ayam 4 sudut"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="w-full rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
 
-                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="space-y-3 rounded-xl border border-border bg-muted/50/70 p-4">
                       <div className="flex items-center justify-between">
-                        <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                          <CheckSquare className="size-4 text-emerald-600" /> Checklist Revisi
+                        <label className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                          <CheckSquare className="size-4 text-primary" /> Checklist Revisi
                         </label>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={addChecklistItem}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-primary hover:underline"
                         >
                           <Plus className="size-3" /> Tambah Item Checklist
-                        </button>
+                        </Button>
                       </div>
 
                       <div id="checklist-container" className="space-y-2">
                         {checklist.length === 0 ? (
-                          <p className="py-1 text-xs italic text-slate-400">
+                          <p className="py-1 text-xs italic text-muted-foreground">
                             Belum ada item checklist revisi.
                           </p>
                         ) : (
                           checklist.map((item, idx) => (
                             <div
                               key={idx}
-                              className="group flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-2 transition hover:border-slate-300"
+                              className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2 transition hover:border-border"
                             >
                               <label className="flex flex-1 select-none cursor-pointer items-center gap-2.5">
-                                <input
+                                <Input
                                   type="checkbox"
                                   checked={item.done}
                                   onChange={() => toggleChecklistDone(idx)}
-                                  className="size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                  className="size-4 rounded border-border text-primary focus:ring-emerald-500"
                                 />
                                 <span
                                   className={`text-xs ${
@@ -1315,18 +1317,18 @@ export function ClientDetailWorkspace({
                               </label>
                               <div className="flex shrink-0 items-center gap-2">
                                 {item.note && (
-                                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-400">
+                                  <span className="rounded bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                                     ({item.note})
                                   </span>
                                 )}
-                                <button
+                                <Button variant="ghost"
                                   type="button"
                                   onClick={() => removeChecklistItem(idx)}
-                                  className="rounded p-1 text-slate-300 transition hover:text-rose-500"
+                                  className="rounded p-1 text-muted-foreground transition hover:text-destructive"
                                   title="Hapus item"
                                 >
                                   <X className="size-3.5" />
-                                </button>
+                                </Button>
                               </div>
                             </div>
                           ))
@@ -1336,29 +1338,29 @@ export function ClientDetailWorkspace({
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
                       <div className="md:col-span-5">
-                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <Calendar className="size-3.5 text-slate-400" /> Deadline{" "}
-                          <span className="text-red-500">*</span>
+                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <Calendar className="size-3.5 text-muted-foreground" /> Deadline{" "}
+                          <span className="text-destructive">*</span>
                         </label>
-                        <input
+                        <Input
                           id="brief-deadline"
                           type="datetime-local"
                           value={deadline}
                           onChange={(e) => setDeadline(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 transition focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition focus:border-border focus:outline-none"
                           required
                         />
                       </div>
 
                       <div className="md:col-span-4">
-                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <Tag className="size-3.5 text-slate-400" /> Prioritas
+                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <Tag className="size-3.5 text-muted-foreground" /> Prioritas
                         </label>
                         <select
                           id="brief-prioritas"
                           value={prioritas}
                           onChange={(e) => setPrioritas(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition focus:border-border focus:outline-none"
                         >
                           <option value="Enterprise">Enterprise</option>
                           <option value="Client Marah">Client Marah</option>
@@ -1370,14 +1372,14 @@ export function ClientDetailWorkspace({
                       </div>
 
                       <div className="md:col-span-3">
-                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <UserCheck className="size-3.5 text-slate-400" /> PIC
+                        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <UserCheck className="size-3.5 text-muted-foreground" /> PIC
                         </label>
                         <select
                           id="brief-pic"
                           value={pic}
                           onChange={(e) => setPic(e.target.value)}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-foreground transition focus:border-border focus:outline-none"
                         >
                           <option value="DS">DS (Dimas)</option>
                           <option value="AM">AM (Ammar)</option>
@@ -1387,28 +1389,28 @@ export function ClientDetailWorkspace({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-amber-200/90 bg-amber-50/90 p-3.5 transition">
+                    <div className="rounded-xl border border-border/90 bg-muted/50/90 p-3.5 transition">
                       <div className="mb-1.5 flex items-center justify-between">
-                        <label className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                          <AlertTriangle className="size-4 text-amber-600" /> Perlu konfirmasi
+                        <label className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                          <AlertTriangle className="size-4 text-muted-foreground" /> Perlu konfirmasi
                         </label>
-                        <span className="rounded-full bg-amber-100/80 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                        <span className="rounded-full bg-muted/50/80 px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                           Catatan Kritis
                         </span>
                       </div>
-                      <input
+                      <Input
                         id="brief-konfirmasi"
                         type="text"
                         value={konfirmasi}
                         onChange={(e) => setKonfirmasi(e.target.value)}
                         placeholder="Cth: ukuran logo yang diinginkan client belum disebut."
-                        className="w-full rounded-lg border border-amber-300 bg-white/90 px-3 py-1.5 text-xs font-medium text-amber-950 placeholder-amber-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        className="w-full rounded-lg border border-border bg-card/90 px-3 py-1.5 text-xs font-medium text-muted-foreground placeholder-amber-400 focus:border-border focus:outline-none focus:ring-1 focus:ring-amber-500"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                        <Paperclip className="size-3.5 text-slate-500" /> Lampiran File (MOM, Preview Desain, Referensi)
+                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <Paperclip className="size-3.5 text-muted-foreground" /> Lampiran File (MOM, Preview Desain, Referensi)
                       </label>
                       <div
                         onClick={() => document.getElementById("timeline-upload-input")?.click()}
@@ -1417,18 +1419,18 @@ export function ClientDetailWorkspace({
                           e.preventDefault();
                           handleFileUpload(e.dataTransfer.files);
                         }}
-                        className="group flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center transition cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/50"
+                        className="group flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/50 p-5 text-center transition cursor-pointer hover:border-border hover:bg-primary/10/50"
                       >
-                        <div className="mb-2 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all group-hover:scale-105 group-hover:text-emerald-600">
+                        <div className="mb-2 flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-all group-hover:scale-105 group-hover:text-primary">
                           <Upload className="size-4" />
                         </div>
-                        <h3 className="mb-0.5 text-xs font-semibold text-slate-700">
+                        <h3 className="mb-0.5 text-xs font-semibold text-foreground">
                           Pilih atau seret berkas ke sini
                         </h3>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-muted-foreground">
                           PDF, JPG, PNG, AI, PSD, ZIP (Maksimal 5MB per file)
                         </p>
-                        <input
+                        <Input
                           type="file"
                           id="timeline-upload-input"
                           multiple
@@ -1444,32 +1446,32 @@ export function ClientDetailWorkspace({
                             return (
                               <div
                                 key={index}
-                                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-2.5 transition hover:border-slate-300"
+                                className="flex items-center justify-between rounded-lg border border-border bg-card p-2.5 transition hover:border-border"
                               >
                                 <div className="flex items-center gap-2.5 overflow-hidden">
-                                  <div className="shrink-0 rounded bg-emerald-50 p-1.5 text-emerald-600">
+                                  <div className="shrink-0 rounded bg-primary/10 p-1.5 text-primary">
                                     <FileIcon className="size-4" />
                                   </div>
                                   <div className="truncate">
                                     <p
-                                      className="max-w-[150px] truncate text-xs font-semibold text-slate-800 sm:max-w-[170px]"
+                                      className="max-w-[150px] truncate text-xs font-semibold text-foreground sm:max-w-[170px]"
                                       title={file.name}
                                     >
                                       {file.name}
                                     </p>
-                                    <p className="text-[10px] font-medium text-slate-400">
+                                    <p className="text-xs font-medium text-muted-foreground">
                                       {sizeMB} MB
                                     </p>
                                   </div>
                                 </div>
-                                <button
+                                <Button variant="ghost"
                                   type="button"
                                   onClick={() => removeAttachedFile(index)}
-                                  className="rounded p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
+                                  className="rounded p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                                   title="Hapus File"
                                 >
                                   <Trash2 className="size-3.5" />
-                                </button>
+                                </Button>
                               </div>
                             );
                           })}
@@ -1477,85 +1479,85 @@ export function ClientDetailWorkspace({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-                      <button
+                    <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
+                      <Button variant="ghost"
                         type="button"
                         onClick={resetForm}
                         disabled={busy}
-                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800"
+                        className="rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
                       >
                         Batalkan
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="ghost"
                         type="submit"
                         disabled={busy}
-                        className="flex items-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg border border-border bg-primary px-5 py-2 text-xs font-bold text-primary-foreground transition hover:bg-primary active:scale-95 disabled:opacity-50"
                       >
                         <Send className="size-3.5" />
                         <span>{busy ? "Menyimpan..." : "Simpan ke Timeline"}</span>
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
               </div>
 
               <div className="space-y-4 lg:col-span-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                      <Kanban className="size-4 text-emerald-600" /> Task Workboard Siap Impor
+                <div className="rounded-xl border border-border bg-card p-4 shadow-soft sm:p-5">
+                  <div className="mb-3 flex items-center justify-between border-b border-border pb-2.5">
+                    <h3 className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                      <Kanban className="size-4 text-primary" /> Task Workboard Siap Impor
                     </h3>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => setIsModalOpen(true)}
-                      className="text-[11px] font-semibold text-emerald-700 transition hover:text-emerald-800"
+                      className="text-xs font-semibold text-primary transition hover:text-primary"
                     >
                       Lihat Semua
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="space-y-2.5">
                     {filteredWorkboardTasks.length === 0 ? (
-                      <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-500">Belum ada task tersimpan untuk client ini.</p>
+                      <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada task tersimpan untuk client ini.</p>
                     ) : filteredWorkboardTasks.slice(0, 3).map((task) => (
                       <div
                         key={task.id}
-                        className="rounded-lg border border-slate-100 bg-slate-50 p-2.5 transition hover:border-emerald-200 hover:bg-white"
+                        className="rounded-lg border border-border bg-muted/50 p-2.5 transition hover:border-border hover:bg-card"
                       >
-                        <div className="mb-1 flex items-center justify-between text-[10px]">
-                          <span className="font-mono font-semibold text-slate-400">{task.id}</span>
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className="font-mono font-semibold text-muted-foreground">{task.id}</span>
                           <span
                             className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${task.prioritasBadge}`}
                           >
                             {task.prioritas}
                           </span>
                         </div>
-                        <p className="mb-1 line-clamp-1 text-[11px] font-bold leading-tight text-slate-800">
+                        <p className="mb-1 line-clamp-1 text-xs font-bold leading-tight text-foreground">
                           {task.judul}
                         </p>
                         <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1 text-[9px] text-slate-500">
-                            <User className="size-3 text-slate-400" /> PIC: <strong>{task.pic}</strong>
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <User className="size-3 text-muted-foreground" /> PIC: <strong>{task.pic}</strong>
                           </span>
-                          <button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => applyWorkboardTask(task)}
-                            className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+                            className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary hover:underline"
                           >
                             <ArrowDownToDot className="size-3" /> Terapkan
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h2 className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 text-xs font-bold text-slate-900">
+                <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                  <h2 className="mb-4 flex items-center justify-between border-b border-border pb-3 text-xs font-bold text-foreground">
                     <span className="flex items-center gap-1.5">
-                      <History className="size-4 text-blue-600" /> Agenda Mendatang
+                      <History className="size-4 text-primary" /> Agenda Mendatang
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                    <span className="rounded-full bg-muted/50 px-2 py-0.5 text-xs font-bold text-primary">
                       Bulan Ini
                     </span>
                   </h2>
@@ -1564,26 +1566,26 @@ export function ClientDetailWorkspace({
                     {dbData?.events && dbData.events.length > 0 ? (
                       dbData.events.map((ev: DBRow) => (
                         <div key={ev.id} className="group relative flex gap-3">
-                          <div className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-white bg-emerald-100 text-[9px] font-bold text-emerald-700 shadow-xs">
+                          <div className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-white bg-primary/10 text-xs font-bold text-primary shadow-soft">
                             {ev.metadata?.pic || "DS"}
                           </div>
-                          <div className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5">
+                          <div className="flex-1 rounded-lg border border-border bg-primary/10/60 p-2.5">
                             <div className="mb-0.5 flex items-center justify-between">
-                              <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-700">
+                              <span className="rounded bg-muted/50 px-1.5 py-0.5 text-xs font-bold text-primary">
                                 {ev.metadata?.prioritas || "Normal"}
                               </span>
-                              <span className="font-mono text-[10px] text-slate-400">
+                              <span className="font-mono text-xs text-muted-foreground">
                                 PIC: {ev.metadata?.pic || "DS"}
                               </span>
                             </div>
-                            <h4 className="text-xs font-bold leading-tight text-slate-800">
+                            <h4 className="text-xs font-bold leading-tight text-foreground">
                               {ev.title}
                             </h4>
-                            <p className="mt-1 line-clamp-2 text-[10px] text-slate-500">
+                            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                               {ev.description}
                             </p>
-                            <div className="mt-2 inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                              <Clock className="size-3 text-slate-400" />{" "}
+                            <div className="mt-2 inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                              <Clock className="size-3 text-muted-foreground" />{" "}
                               {new Date(ev.occurred_at).toLocaleString("id-ID", {
                                 dateStyle: "medium",
                                 timeStyle: "short",
@@ -1593,16 +1595,16 @@ export function ClientDetailWorkspace({
                         </div>
                       ))
                     ) : (
-                      <p className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-500">Belum ada agenda atau aktivitas tersimpan.</p>
+                      <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada agenda atau aktivitas tersimpan.</p>
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4 shadow-sm">
-                  <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-blue-900">
-                    <Info className="size-4 text-blue-600" /> Integrasi /workboard &amp; Timeline
+                <div className="rounded-xl border border-border bg-muted/50/80 p-4 shadow-soft">
+                  <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-primary">
+                    <Info className="size-4 text-primary" /> Integrasi /workboard &amp; Timeline
                   </h4>
-                  <p className="text-[11px] leading-relaxed text-blue-800">
-                    Task yang diimpor dari <span className="font-semibold text-blue-950">/workboard</span>{" "}
+                  <p className="text-xs leading-relaxed text-primary">
+                    Task yang diimpor dari <span className="font-semibold text-primary">/workboard</span>{" "}
                     otomatis tersinkronisasi. Estimasi tenggat, penanggung jawab (assignee), dan deskripsi task
                     langsung dihubungkan tanpa perlu mengetik ulang.
                   </p>
@@ -1614,36 +1616,36 @@ export function ClientDetailWorkspace({
           {/* TAB CONTENT: DAFTAR ASET DIGITAL & KREDENSIAL */}
           {activeTab === "assets" && (
             <div className="space-y-5 animate-fade-in">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                  <ShieldCheck className="size-4 text-rose-500" />
+              <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                <h2 className="mb-2 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                  <ShieldCheck className="size-4 text-destructive" />
                   Daftar Aset Digital &amp; Kredensial Klien
                 </h2>
-                <p className="mb-5 text-xs leading-relaxed text-slate-500">
+                <p className="mb-5 text-xs leading-relaxed text-muted-foreground">
                   Simpan metadata aset digital seperti platform, URL, dan username. Password serta secret 2FA dinonaktifkan sampai Secure Vault terenkripsi tersedia.
                 </p>
 
                 <div className="space-y-5">
                   {/* A. Akun Pusat (Master Email) */}
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                      <Key className="size-3.5 text-slate-500" /> Akun Utama Klien (Master Email)
+                  <div className="rounded-lg border border-border bg-muted/50 p-4">
+                    <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                      <Key className="size-3.5 text-muted-foreground" /> Akun Utama Klien (Master Email)
                     </h3>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        <label className="mb-1 block text-xs font-semibold text-foreground">
                           Email Utama / Username
                         </label>
-                        <input
+                        <Input
                           type="text"
                           value={masterEmail}
                           onChange={(e) => setMasterEmail(e.target.value)}
                           placeholder="admin@domainklien.com"
-                          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 shadow-sm focus:border-rose-500 focus:outline-none"
+                          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground shadow-soft focus:border-border focus:outline-none"
                         />
                       </div>
-                      <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">
+                      <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
                         Password, recovery code, dan secret 2FA belum dapat disimpan dengan aman. Fitur kredensial rahasia dinonaktifkan sampai Secure Vault terenkripsi tersedia.
                       </div>
                     </div>
@@ -1651,7 +1653,7 @@ export function ClientDetailWorkspace({
 
                   {/* B. Custom Accounts Repeater / Existing Assets */}
                   <div>
-                    <h3 className="mb-2.5 text-xs font-bold text-slate-800">
+                    <h3 className="mb-2.5 text-xs font-bold text-foreground">
                       Daftar Akun Lainnya (Medsos, Web, API, dll)
                     </h3>
 
@@ -1661,105 +1663,105 @@ export function ClientDetailWorkspace({
                         dbData.assets.map((asset: DBRow) => (
                           <div
                             key={asset.id}
-                            className="flex flex-col md:flex-row gap-3 items-start md:items-center justify-between p-3 bg-white border border-slate-200 rounded-lg shadow-xs hover:border-slate-300 transition"
+                            className="flex flex-col md:flex-row gap-3 items-start md:items-center justify-between p-3 bg-card border border-border rounded-lg shadow-soft hover:border-border transition"
                           >
                             <div className="space-y-0.5 min-w-0 flex-1">
-                              <p className="text-xs font-bold text-slate-900">{asset.asset_name}</p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs font-bold text-foreground">{asset.asset_name}</p>
+                              <p className="text-xs text-muted-foreground">
                                 {asset.platform || asset.asset_type} · Username:{" "}
-                                <strong className="text-slate-800">{asset.username || "—"}</strong>
+                                <strong className="text-foreground">{asset.username || "—"}</strong>
                               </p>
                               {asset.notes && (
-                                <p className="text-[10px] text-slate-600 bg-slate-50 p-1.5 rounded border border-slate-100">
+                                <p className="text-xs text-muted-foreground bg-muted/50 p-1.5 rounded border border-border">
                                   {asset.notes}
                                 </p>
                               )}
                             </div>
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => handleDeleteDigitalAsset(asset.id)}
-                              className="text-slate-400 hover:text-red-500 p-1.5 rounded border border-slate-200 bg-white transition shrink-0"
+                              className="text-muted-foreground hover:text-destructive p-1.5 rounded border border-border bg-card transition shrink-0"
                               title="Hapus Aset"
                             >
                               <Trash2 className="size-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         ))
                       ) : (
-                        <p className="text-xs text-slate-400 italic py-2">
+                        <p className="text-xs text-muted-foreground italic py-2">
                           Belum ada aset digital tersimpan di database.
                         </p>
                       )}
                     </div>
 
                     {/* Input Form for New Asset */}
-                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                      <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <Plus className="size-3.5 text-rose-600" /> Tambah Kredensial Baru
+                    <div className="p-3.5 bg-muted/50 border border-border rounded-xl space-y-3">
+                      <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                        <Plus className="size-3.5 text-destructive" /> Tambah Kredensial Baru
                       </h4>
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                          <label className="block text-xs font-bold text-muted-foreground mb-1">
                             Platform / URL
                           </label>
-                          <input
+                          <Input
                             type="text"
                             value={newAssetPlatform}
                             onChange={(e) => setNewAssetPlatform(e.target.value)}
                             placeholder="Instagram / WP Admin"
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded text-xs"
+                            className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                          <label className="block text-xs font-bold text-muted-foreground mb-1">
                             Username / ID
                           </label>
-                          <input
+                          <Input
                             type="text"
                             value={newAssetUser}
                             onChange={(e) => setNewAssetUser(e.target.value)}
                             placeholder="@username"
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded text-xs"
+                            className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs"
                           />
                         </div>
-                        <div className="flex items-center rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
+                        <div className="flex items-center rounded border border-border bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
                           Secret tidak disimpan sebelum Secure Vault tersedia.
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                          <label className="block text-xs font-bold text-muted-foreground mb-1">
                             Catatan / Akses
                           </label>
-                          <input
+                          <Input
                             type="text"
                             value={newAssetNote}
                             onChange={(e) => setNewAssetNote(e.target.value)}
                             placeholder="Role Admin"
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded text-xs"
+                            className="w-full px-2.5 py-1.5 bg-card border border-border rounded text-xs"
                           />
                         </div>
                       </div>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={handleAddDigitalAsset}
                         disabled={busy}
-                        className="text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-md transition shadow-sm flex items-center gap-1.5"
+                        className="text-xs font-bold text-primary-foreground bg-destructive hover:bg-destructive px-4 py-2 rounded-lg transition shadow-soft flex items-center gap-1.5"
                       >
                         <Plus className="size-3.5" /> Simpan Aset Digital Ke Database
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   {/* C. Catatan Keamanan / Vault Note */}
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
                       Catatan Penting Keamanan &amp; Integrasi
                     </label>
-                    <textarea
+                    <Textarea
                       rows={2}
                       value={String(brandProfileForm.vault_notes || "")}
                       onChange={(e) => setBrandProfileForm((current) => ({ ...current, vault_notes: e.target.value }))}
                       placeholder="Catatan instruksi khusus terkait login, prosedur OTP, peringatan masa aktif (expired date) hosting/domain, atau struktur parent-child account..."
-                      className="w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 shadow-sm focus:border-rose-500 focus:outline-none"
+                      className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground shadow-soft focus:border-border focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1770,9 +1772,9 @@ export function ClientDetailWorkspace({
           {/* TAB CONTENT: DOKUMEN PENDUKUNG */}
           {activeTab === "documents" && (
             <div className="space-y-5 animate-fade-in">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
-                  <FolderOpen className="size-4 text-amber-500" />
+              <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                <h2 className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
+                  <FolderOpen className="size-4 text-muted-foreground" />
                   Dokumen Pendukung Klien
                 </h2>
 
@@ -1784,18 +1786,18 @@ export function ClientDetailWorkspace({
                     e.preventDefault();
                     handleDocumentUpload(e.dataTransfer.files);
                   }}
-                  className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition-colors hover:border-blue-400 hover:bg-blue-50 cursor-pointer"
+                  className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-6 text-center transition-colors hover:border-border hover:bg-muted/50 cursor-pointer"
                 >
-                  <div className="mb-3 flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-500 shadow-sm transition-transform group-hover:scale-110">
+                  <div className="mb-3 flex size-10 items-center justify-center rounded-full border border-border bg-card text-primary shadow-soft transition-transform group-hover:scale-110">
                     <CloudUpload className="size-5" />
                   </div>
-                  <h3 className="mb-1 text-xs font-bold text-slate-900">
+                  <h3 className="mb-1 text-xs font-bold text-foreground">
                     Klik untuk unggah atau seret &amp; lepas
                   </h3>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     NPWP, Kontrak, Guideline (PDF, DOCX, JPG - Maks 10MB)
                   </p>
-                  <input
+                  <Input
                     type="file"
                     id="tab-doc-file-input"
                     className="hidden"
@@ -1811,44 +1813,44 @@ export function ClientDetailWorkspace({
                       return (
                         <div
                           key={d.id}
-                          className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 p-2.5 transition hover:bg-slate-100"
+                          className="flex items-center justify-between rounded-lg border border-border bg-muted/50 p-2.5 transition hover:bg-muted/50"
                         >
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <div className="rounded border border-slate-100 bg-white p-2 text-slate-500 shadow-sm">
-                              <FileText className="size-4 text-blue-600" />
+                            <div className="rounded border border-border bg-card p-2 text-muted-foreground shadow-soft">
+                              <FileText className="size-4 text-primary" />
                             </div>
                             <div className="truncate">
-                              <p className="w-40 truncate text-xs font-bold text-slate-700 sm:w-48">
+                              <p className="w-40 truncate text-xs font-bold text-foreground sm:w-48">
                                 {d.title || d.file_name}
                               </p>
-                              <p className="text-[10px] font-medium text-slate-400">
+                              <p className="text-xs font-medium text-muted-foreground">
                                 {sizeMB} MB · {new Date(d.created_at).toLocaleDateString("id-ID")}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => openSignedFile(d.file_path)}
-                              className="rounded border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-blue-200 hover:text-blue-600"
+                              className="rounded border border-border bg-card p-1.5 text-muted-foreground transition hover:border-border hover:text-primary"
                               title="Buka Dokumen"
                             >
                               <Eye className="size-3.5" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => handleDeleteDocument(d.id, d.file_path)}
-                              className="rounded border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-red-200 hover:text-red-600"
+                              className="rounded border border-border bg-card p-1.5 text-muted-foreground transition hover:border-border hover:text-destructive"
                               title="Hapus Dokumen"
                             >
                               <Trash2 className="size-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       );
                     })
                   ) : (
-                    <div className="col-span-full py-6 text-center text-xs text-slate-400 italic">
+                    <div className="col-span-full py-6 text-center text-xs text-muted-foreground italic">
                       Belum ada dokumen tersimpan untuk klien ini.
                     </div>
                   )}
