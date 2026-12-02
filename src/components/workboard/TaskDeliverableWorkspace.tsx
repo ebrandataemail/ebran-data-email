@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, CheckCircle2, ExternalLink, FileText, History, Link2, MessageSquare, Plus, Send, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import type { WorkboardTask } from "./useWorkboardData";
 
 type Deliverable = {
@@ -26,6 +29,10 @@ const configs: Record<string, { label: string; heading: string; description: str
   branding: { label: "Branding", heading: "Brand Asset Library", description: "Kelola guideline, logo, brand asset, dan dokumentasi identitas.", examples: ["Brand guideline", "Logo pack", "Brand assets"] },
   general: { label: "General", heading: "General Deliverables", description: "Kelola hasil pekerjaan, file, tautan, checklist, dan catatan.", examples: ["Dokumen", "File hasil", "Referensi URL"] },
 };
+
+/** Kontrol form: satu gaya untuk semua input/select/textarea (sama dengan Input design system). */
+const control =
+  "w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 export function TaskDeliverableWorkspace({ task }: { task: WorkboardTask }) {
   const config = configs[task.task_type || "general"] || configs.general;
@@ -149,56 +156,102 @@ export function TaskDeliverableWorkspace({ task }: { task: WorkboardTask }) {
   const itemReviews = reviews.filter((v) => v.deliverable_id === selected?.id);
   const itemComments = comments.filter((v) => v.deliverable_id === selected?.id || !v.deliverable_id);
   return (
-    <section className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-soft">
+    // Datar: komponen ini tampil di dalam kartu GraphicWorkspace, jadi tidak membuat kartu sendiri.
+    <section className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><div className="text-[10px] font-bold uppercase tracking-wider text-wb-blue-strong">{config.label} Workspace</div><h3 className="mt-1 text-sm font-bold text-wb-ink">{config.heading}</h3><p className="mt-1 max-w-2xl text-[11px] text-muted-foreground">{config.description}</p></div>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-wb-blue-strong px-3 py-2 text-[10px] font-semibold text-white"><Upload className="size-3.5"/> Upload file<input type="file" className="hidden" disabled={busy} onChange={(e) => { void uploadFile(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-      </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]">
-        <div className="min-w-0 space-y-3">
-          <form onSubmit={createDeliverable} className="rounded-lg border border-border bg-muted/20 p-3">
-            <h4 className="text-xs font-bold text-wb-ink">{editingId ? "Edit deliverable · simpan sebagai versi baru" : "Tambah hasil pekerjaan"}</h4>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              <input value={title} onChange={(e)=>setTitle(e.target.value)} required maxLength={180} placeholder="Nama deliverable" className="h-9 rounded-md border border-border bg-card px-2 text-xs"/>
-              <select value={kind} onChange={(e)=>setKind(e.target.value)} className="h-9 rounded-md border border-border bg-card px-2 text-xs"><option value="document">Dokumen / Draft</option><option value="url">URL / Preview</option><option value="calendar">Calendar / Jadwal</option><option value="report">Laporan</option><option value="code">Code / Release</option><option value="dataset">Dataset</option><option value="other">Lainnya</option></select>
-              <input value={url} onChange={(e)=>setUrl(e.target.value)} placeholder="URL preview (opsional)" className="h-9 rounded-md border border-border bg-card px-2 text-xs sm:col-span-2"/>
-              <textarea value={description} onChange={(e)=>setDescription(e.target.value)} rows={2} placeholder="Deskripsi, tujuan, kanal, milestone, atau catatan..." className="rounded-md border border-border bg-card p-2 text-xs sm:col-span-2"/>
-              <textarea value={content} onChange={(e)=>setContent(e.target.value)} rows={4} placeholder={`Isi ${config.examples[0]}, findings, KPI, changelog, script, atau detail hasil...`} className="rounded-md border border-border bg-card p-2 text-xs sm:col-span-2"/>
-              {editingId && <input value={changeNote} onChange={(e)=>setChangeNote(e.target.value)} placeholder="Catatan perubahan versi..." className="h-9 rounded-md border border-border bg-card px-2 text-xs sm:col-span-2"/>}
-            </div>
-            <div className="mt-2 flex justify-end"><button disabled={busy || !title.trim()} className="inline-flex items-center gap-1 rounded-md bg-wb-ink px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50"><Plus className="size-3.5"/> {editingId ? "Simpan versi baru" : "Simpan deliverable"}</button></div>
-          </form>
-          <div className="space-y-2">
-            {items.map((item)=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)} className={`w-full rounded-lg border p-3 text-left transition ${selected?.id===item.id?"border-wb-blue-strong bg-wb-blue/10":"border-border bg-card hover:bg-muted/40"}`}>
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-wb-ink">{item.title}</span><span className="rounded-full bg-muted px-2 py-1 text-[9px] text-muted-foreground">{item.status}</span></div>
-              <p className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">{item.description || item.deliverable_type}</p>
-            </button>)}
-            {!items.length && <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">Belum ada deliverable. Tambahkan draft, URL, laporan, atau unggah file untuk memulai.</div>}
-          </div>
-          {selected && <div className="rounded-lg border border-border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-bold text-wb-ink">{selected.title}</h4><span className="text-[10px] text-muted-foreground">{selected.deliverable_type} · {selected.status}</span></div>
-            <button type="button" onClick={()=>{setEditingId(selected.id);setTitle(selected.title);setKind(selected.deliverable_type);setDescription(selected.description || "");setContent(selected.content || "");setUrl(selected.url || "");setChangeNote("");}} className="mt-2 rounded-md border border-border px-3 py-1.5 text-[10px] font-semibold">Edit deliverable</button>
-            {selected.description && <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{selected.description}</p>}
-            {selected.content && <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs text-wb-ink">{selected.content}</pre>}
-            {selected.url && <a href={selected.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-wb-blue-strong"><ExternalLink className="size-3"/> Buka preview</a>}
-            {selected.file_path && <div className="mt-3 space-y-2">
-              {filePreviewUrl && selected.mime_type?.startsWith("image/") && <img src={filePreviewUrl} alt={selected.file_name || selected.title} className="max-h-[420px] w-full rounded-md bg-muted object-contain"/>}
-              {filePreviewUrl && selected.mime_type === "application/pdf" && <iframe title={selected.file_name || selected.title} src={filePreviewUrl} className="h-[420px] w-full rounded-md border border-border bg-white"/>}
-              {filePreviewUrl && selected.mime_type?.startsWith("video/") && <video controls src={filePreviewUrl} className="max-h-[420px] w-full rounded-md bg-black"/>}
-              {filePreviewUrl && selected.mime_type?.startsWith("audio/") && <audio controls src={filePreviewUrl} className="w-full"/>}
-              <button type="button" onClick={()=>void openFile(selected.file_path!)} className="inline-flex items-center gap-1 text-xs font-semibold text-wb-blue-strong"><FileText className="size-3"/> Buka / unduh {selected.file_name || "file"}</button>
-            </div>}
-            <div className="mt-4 grid gap-2 sm:grid-cols-3"><button type="button" disabled={busy} onClick={()=>void changeStatus("in_review")} className="rounded-md border border-border px-2 py-2 text-[10px] font-semibold">Kirim review</button><button type="button" disabled={busy} onClick={()=>void changeStatus("approved")} className="rounded-md bg-wb-green-strong px-2 py-2 text-[10px] font-semibold text-white">Approve</button><button type="button" disabled={busy} onClick={()=>void changeStatus("revision")} className="rounded-md border border-border px-2 py-2 text-[10px] font-semibold">Minta revisi</button></div>
-            <textarea value={reviewNote} onChange={(e)=>setReviewNote(e.target.value)} rows={2} placeholder="Catatan review / alasan revisi..." className="mt-2 w-full rounded-md border border-border bg-card p-2 text-xs"/>
-          </div>}
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{config.label} Workspace</p>
+          <h3 className="mt-0.5 text-sm font-semibold text-foreground">{config.heading}</h3>
+          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{config.description}</p>
         </div>
-        <aside className="min-w-0 space-y-3">
-          <div className="rounded-lg border border-border p-3"><h4 className="flex items-center gap-2 text-xs font-bold text-wb-ink"><History className="size-4"/> Version History</h4><div className="mt-2 space-y-2">{itemVersions.map(v=><div key={v.id} className="rounded-md bg-muted/40 p-2"><div className="text-[10px] font-bold text-wb-ink">V{v.version_number} · {v.title}</div><div className="mt-1 text-[9px] text-muted-foreground">{new Date(v.created_at).toLocaleString("id-ID")}</div>{v.change_note && <p className="mt-1 text-[10px] text-muted-foreground">{v.change_note}</p>}</div>)}{!itemVersions.length && <p className="text-[10px] text-muted-foreground">Riwayat versi muncul setelah deliverable dibuat.</p>}</div></div>
-          <div className="rounded-lg border border-border p-3"><h4 className="flex items-center gap-2 text-xs font-bold text-wb-ink"><CheckCircle2 className="size-4"/> Review History</h4><div className="mt-2 space-y-2">{itemReviews.map(r=><div key={r.id} className="rounded-md bg-muted/40 p-2"><div className="text-[10px] font-semibold text-wb-ink">{r.decision} · {new Date(r.created_at).toLocaleString("id-ID")}</div>{r.note && <p className="mt-1 text-[10px] text-muted-foreground">{r.note}</p>}</div>)}{!itemReviews.length && <p className="text-[10px] text-muted-foreground">Belum ada keputusan review.</p>}</div></div>
-          <div className="rounded-lg border border-border p-3"><h4 className="flex items-center gap-2 text-xs font-bold text-wb-ink"><MessageSquare className="size-4"/> Komentar</h4><div className="mt-2 max-h-52 space-y-2 overflow-y-auto">{itemComments.map(c=><div key={c.id} className="rounded-md bg-muted/40 p-2"><p className="text-[10px] text-wb-ink">{c.comment}</p><p className="mt-1 text-[9px] text-muted-foreground">{new Date(c.created_at).toLocaleString("id-ID")}</p></div>)}{!itemComments.length && <p className="text-[10px] text-muted-foreground">Belum ada komentar.</p>}</div><form onSubmit={sendComment} className="mt-2 flex gap-2"><input value={commentDraft} onChange={(e)=>setCommentDraft(e.target.value)} placeholder="Tulis komentar..." className="min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-2 text-xs"/><button disabled={busy || !commentDraft.trim()} className="rounded-md bg-wb-ink px-3 text-white disabled:opacity-40"><Send className="size-3.5"/></button></form></div>
+        <label className={cn("inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90", busy && "pointer-events-none opacity-60")}>
+          <Upload className="size-3.5"/> Upload file
+          <input type="file" className="hidden" disabled={busy} onChange={(e) => { void uploadFile(e.target.files?.[0]); e.currentTarget.value = ""; }}/>
+        </label>
+      </div>
+      <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)] xl:gap-0 xl:divide-x xl:divide-border">
+        <div className="min-w-0 space-y-5 xl:pr-5">
+          {/* Form: area inset (tanpa border) */}
+          <form onSubmit={createDeliverable} className="rounded-lg bg-muted/50 p-3">
+            <h4 className="text-sm font-semibold text-foreground">{editingId ? "Edit deliverable · simpan sebagai versi baru" : "Tambah hasil pekerjaan"}</h4>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <input value={title} onChange={(e)=>setTitle(e.target.value)} required maxLength={180} placeholder="Nama deliverable" className={control}/>
+              <select value={kind} onChange={(e)=>setKind(e.target.value)} className={control}><option value="document">Dokumen / Draft</option><option value="url">URL / Preview</option><option value="calendar">Calendar / Jadwal</option><option value="report">Laporan</option><option value="code">Code / Release</option><option value="dataset">Dataset</option><option value="other">Lainnya</option></select>
+              <input value={url} onChange={(e)=>setUrl(e.target.value)} placeholder="URL preview (opsional)" className={cn(control, "sm:col-span-2")}/>
+              <textarea value={description} onChange={(e)=>setDescription(e.target.value)} rows={2} placeholder="Deskripsi, tujuan, kanal, milestone, atau catatan..." className={cn(control, "sm:col-span-2")}/>
+              <textarea value={content} onChange={(e)=>setContent(e.target.value)} rows={4} placeholder={`Isi ${config.examples[0]}, findings, KPI, changelog, script, atau detail hasil...`} className={cn(control, "sm:col-span-2")}/>
+              {editingId && <input value={changeNote} onChange={(e)=>setChangeNote(e.target.value)} placeholder="Catatan perubahan versi..." className={cn(control, "sm:col-span-2")}/>}
+            </div>
+            <div className="mt-2 flex justify-end">
+              <Button type="submit" size="sm" disabled={busy || !title.trim()} className="gap-1"><Plus className="size-3.5"/> {editingId ? "Simpan versi baru" : "Simpan deliverable"}</Button>
+            </div>
+          </form>
+
+          {/* Daftar deliverable: baris dipisah garis, bukan kartu bergaris per item */}
+          <div className="divide-y divide-border border-y border-border">
+            {items.map((item)=>(
+              <button
+                key={item.id}
+                type="button"
+                onClick={()=>setSelectedId(item.id)}
+                aria-current={selected?.id===item.id ? "true" : undefined}
+                className={cn("block w-full px-2 py-3 text-left transition-colors hover:bg-subtle", selected?.id===item.id && "bg-secondary/60 hover:bg-secondary/60")}
+              >
+                <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium text-foreground">{item.title}</span><Badge variant="muted" className="shrink-0">{item.status}</Badge></div>
+                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.description || item.deliverable_type}</p>
+              </button>
+            ))}
+            {!items.length && <div className="p-6 text-center text-sm text-muted-foreground">Belum ada deliverable. Tambahkan draft, URL, laporan, atau unggah file untuk memulai.</div>}
+          </div>
+
+          {selected && (
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-foreground">{selected.title}</h4><span className="text-xs text-muted-foreground">{selected.deliverable_type} · {selected.status}</span></div>
+              <Button type="button" size="sm" variant="outline" className="mt-2" onClick={()=>{setEditingId(selected.id);setTitle(selected.title);setKind(selected.deliverable_type);setDescription(selected.description || "");setContent(selected.content || "");setUrl(selected.url || "");setChangeNote("");}}>Edit deliverable</Button>
+              {selected.description && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{selected.description}</p>}
+              {selected.content && <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm text-foreground">{selected.content}</pre>}
+              {selected.url && <a href={selected.url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><ExternalLink className="size-3.5"/> Buka preview</a>}
+              {selected.file_path && <div className="mt-3 space-y-2">
+                {filePreviewUrl && selected.mime_type?.startsWith("image/") && <img src={filePreviewUrl} alt={selected.file_name || selected.title} className="max-h-[420px] w-full rounded-lg bg-muted object-contain"/>}
+                {filePreviewUrl && selected.mime_type === "application/pdf" && <iframe title={selected.file_name || selected.title} src={filePreviewUrl} className="h-[420px] w-full rounded-lg border border-border bg-white"/>}
+                {filePreviewUrl && selected.mime_type?.startsWith("video/") && <video controls src={filePreviewUrl} className="max-h-[420px] w-full rounded-lg bg-black"/>}
+                {filePreviewUrl && selected.mime_type?.startsWith("audio/") && <audio controls src={filePreviewUrl} className="w-full"/>}
+                <button type="button" onClick={()=>void openFile(selected.file_path!)} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><FileText className="size-3.5"/> Buka / unduh {selected.file_name || "file"}</button>
+              </div>}
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void changeStatus("in_review")}>Kirim review</Button>
+                <Button type="button" size="sm" disabled={busy} onClick={()=>void changeStatus("approved")} className="bg-success text-brand-contrast hover:bg-success/90">Approve</Button>
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void changeStatus("revision")}>Minta revisi</Button>
+              </div>
+              <textarea value={reviewNote} onChange={(e)=>setReviewNote(e.target.value)} rows={2} placeholder="Catatan review / alasan revisi..." className={cn(control, "mt-2")}/>
+            </div>
+          )}
+        </div>
+
+        {/* Sisi kanan: tiga bagian datar dipisah garis (sebelumnya tiga kartu bergaris berisi kotak-kotak kecil) */}
+        <aside className="min-w-0 divide-y divide-border xl:pl-5">
+          <section className="pb-4">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground"><History className="size-4 text-muted-foreground"/> Version History</h4>
+            <div className="mt-1 divide-y divide-border">{itemVersions.map(v=><div key={v.id} className="py-2"><div className="text-sm font-medium text-foreground">V{v.version_number} · {v.title}</div><div className="mt-0.5 text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString("id-ID")}</div>{v.change_note && <p className="mt-1 text-xs text-muted-foreground">{v.change_note}</p>}</div>)}</div>
+            {!itemVersions.length && <p className="mt-1 text-xs text-muted-foreground">Riwayat versi muncul setelah deliverable dibuat.</p>}
+          </section>
+          <section className="py-4">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground"><CheckCircle2 className="size-4 text-muted-foreground"/> Review History</h4>
+            <div className="mt-1 divide-y divide-border">{itemReviews.map(r=><div key={r.id} className="py-2"><div className="text-sm font-medium text-foreground">{r.decision} <span className="text-xs font-normal text-muted-foreground">· {new Date(r.created_at).toLocaleString("id-ID")}</span></div>{r.note && <p className="mt-1 text-xs text-muted-foreground">{r.note}</p>}</div>)}</div>
+            {!itemReviews.length && <p className="mt-1 text-xs text-muted-foreground">Belum ada keputusan review.</p>}
+          </section>
+          <section className="pt-4">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground"><MessageSquare className="size-4 text-muted-foreground"/> Komentar</h4>
+            <div className="mt-1 max-h-52 divide-y divide-border overflow-y-auto">{itemComments.map(c=><div key={c.id} className="py-2"><p className="text-sm text-foreground">{c.comment}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(c.created_at).toLocaleString("id-ID")}</p></div>)}</div>
+            {!itemComments.length && <p className="mt-1 text-xs text-muted-foreground">Belum ada komentar.</p>}
+            <form onSubmit={sendComment} className="mt-2 flex gap-2">
+              <input value={commentDraft} onChange={(e)=>setCommentDraft(e.target.value)} placeholder="Tulis komentar..." className={cn(control, "min-w-0 flex-1")}/>
+              <Button type="submit" size="icon-sm" aria-label="Kirim komentar" disabled={busy || !commentDraft.trim()}><Send/></Button>
+            </form>
+          </section>
         </aside>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[9px] text-muted-foreground"><CalendarDays className="size-3"/> Contoh hasil: {config.examples.join(" · ")} <Link2 className="ml-auto size-3"/> Seluruh data terhubung ke task ini.</div>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground"><CalendarDays className="size-3.5"/> Contoh hasil: {config.examples.join(" · ")} <Link2 className="ml-auto size-3.5"/> Seluruh data terhubung ke task ini.</div>
     </section>
   );
 }
