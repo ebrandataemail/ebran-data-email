@@ -406,12 +406,12 @@ export function ClientCreatePage() {
 
       <main className="flex min-w-0 flex-col items-center px-4 py-5 sm:px-6 lg:ml-64 lg:px-8">
         {/* Main Unified Container */}
-        <div className="w-full max-w-[1400px] overflow-hidden rounded-xl border border-border bg-[#f8fafc] shadow-soft">
+        <div className="w-full max-w-[1400px] overflow-hidden rounded-xl border border-border bg-canvas shadow-soft">
           {/* Top Navigation Bar */}
           <header className="grid grid-cols-[minmax(0,1fr)_auto] select-none items-center gap-2 bg-primary px-4 py-2.5 text-xs text-primary-foreground sm:px-6">
             <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
               <div
-                className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#ea580c] font-bold text-primary-foreground shadow-soft"
+                className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground shadow-soft"
                 title="Enterprise CRM Platform"
               >
                 <svg
@@ -432,7 +432,7 @@ export function ClientCreatePage() {
               <nav className="flex shrink-0 items-center space-x-1">
                 <button
                   type="button"
-                  className="flex items-center space-x-1.5 rounded bg-[#012625] px-3 py-1.5 font-medium text-primary-foreground transition hover:bg-[#022e2d]"
+                  className="flex items-center space-x-1.5 rounded bg-primary px-3 py-1.5 font-medium text-primary-foreground transition hover:bg-primary/90"
                 >
                   <PlusCircle className="size-3.5 opacity-90" />
                   <span>Tambah Klien</span>
@@ -440,7 +440,7 @@ export function ClientCreatePage() {
                 <button
                   type="button"
                   onClick={() => void navigate({ to: "/clients" })}
-                  className="flex items-center space-x-1.5 rounded px-3 py-1.5 text-muted-foreground transition hover:bg-[#012a29] hover:text-primary-foreground"
+                  className="flex items-center space-x-1.5 rounded px-3 py-1.5 text-muted-foreground transition hover:bg-primary/90 hover:text-primary-foreground"
                 >
                   <Building2 className="size-3.5 opacity-80" />
                   <span>Daftar Perusahaan</span>
@@ -450,7 +450,7 @@ export function ClientCreatePage() {
 
             <div className="flex items-center space-x-3 text-muted-foreground">
               <div
-                className="flex size-7 items-center justify-center rounded-full bg-[#f59e0b] text-xs font-bold text-[#78350f] shadow"
+                className="flex size-7 items-center justify-center rounded-full bg-warning text-xs font-bold text-warning-foreground shadow"
                 title="Workspace Admin"
               >
                 {userInitials}
@@ -810,14 +810,14 @@ export function ClientCreatePage() {
                     </div>
 
                     {/* Kalkulasi Display Box */}
-                    <div className="flex flex-col justify-between gap-2 rounded-lg border border-[#99f6e4] bg-[#ccfbf1] p-3 text-[#0f766e] shadow-soft sm:flex-row sm:items-center md:col-span-2">
+                    <div className="flex flex-col justify-between gap-2 rounded-lg border border-success/25 bg-success-soft p-3 text-success-foreground shadow-soft sm:flex-row sm:items-center md:col-span-2">
                       <div className="flex items-center space-x-2">
                         <span className="size-2 animate-pulse rounded-full bg-success"></span>
                         <span className="text-xs font-bold uppercase tracking-wider">
                           Kalkulasi Jangka Waktu :
                         </span>
                       </div>
-                      <div className="rounded border border-[#99f6e4] bg-card/50 px-3 py-1 font-mono text-sm font-bold tracking-wide">
+                      <div className="rounded border border-success/25 bg-card/50 px-3 py-1 font-mono text-sm font-bold tracking-wide">
                         {durationDisplay}
                       </div>
                     </div>
@@ -1178,7 +1178,7 @@ export function ClientCreatePage() {
                     <button
                       type="submit"
                       disabled={busy}
-                      className="flex w-full items-center justify-center space-x-2 rounded-lg bg-[#003837] px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-soft transition hover:bg-[#022e2d] disabled:opacity-50"
+                      className="flex w-full items-center justify-center space-x-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
                     >
                       <Save className="size-4" />
                       <span>{busy ? "Menyimpan Klien..." : "Simpan Klien Baru"}</span>
