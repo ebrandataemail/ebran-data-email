@@ -439,7 +439,7 @@ export function ClientDetailWorkspace({
       let payload: DBRow;
       if (aiTab === "upload") {
         if (!brandSourceFile) throw new Error("Pilih file brand guideline terlebih dahulu.");
-        const safeName = brandSourceFile.name.replace(/[^\\w.-]/g, "-");
+        const safeName = brandSourceFile.name.replace(/[^\w.-]/g, "-");
         uploadedPath = userId + "/" + client.id + "/brand/" + crypto.randomUUID() + "-" + safeName;
         const upload = await supabase.storage.from("client-files").upload(uploadedPath, brandSourceFile, { contentType: brandSourceFile.type, upsert: false });
         if (upload.error) throw upload.error;
@@ -597,6 +597,7 @@ export function ClientDetailWorkspace({
     }
 
     setBusy(true);
+    let uploadedPath: string | null = null;
     try {
       const { data: authData } = await supabase.auth.getUser();
       const userId = authData?.user?.id;
@@ -609,6 +610,7 @@ export function ClientDetailWorkspace({
         .from("client-files")
         .upload(path, file, { contentType: file.type });
       if (uploadError) throw uploadError;
+      uploadedPath = path;
 
       const { error: dbError } = await supabase.from("client_documents").insert({
         client_id: client.id,
@@ -621,10 +623,17 @@ export function ClientDetailWorkspace({
         file_size: file.size,
       });
       if (dbError) throw dbError;
+      uploadedPath = null;
 
       await qc.invalidateQueries({ queryKey });
       toast.success("Dokumen berhasil diunggah dan disimpan!");
     } catch (err) {
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from("client-files").remove([uploadedPath]);
+        if (cleanupError) {
+          console.error("Gagal membersihkan file dokumen yatim:", cleanupError);
+        }
+      }
       toast.error(err instanceof Error ? err.message : "Gagal mengunggah dokumen.");
     } finally {
       setBusy(false);
