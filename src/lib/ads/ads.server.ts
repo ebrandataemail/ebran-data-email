@@ -89,7 +89,7 @@ export async function saveAdsAsset(db: Db, userId: string, input: AdsAssetInput)
     expires_at: input.expiresAt || null,
     description: input.description,
     project_id: input.projectId,
-    metadata: (input.metadata ?? {}) as Json,
+    metadata: (input.metadata ?? {}) as NonNullable<Json>,
   };
   if (input.value?.length) payload.value_enc = await encryptSecret(input.value);
   if (input.id) {

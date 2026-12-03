@@ -10,6 +10,7 @@ import { AiError } from "@/lib/ai/provider.server";
 import {
   isSafePublicUrl,
   normalizeWebUrl,
+  normalizeHex,
   parseBullets,
   profileToBrandRow,
   redactSecrets,

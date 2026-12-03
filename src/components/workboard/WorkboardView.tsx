@@ -182,7 +182,7 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <label className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
               Client
-              <select value={selectedClientId} onChange={(e) => { setSelectedClientId(e.target.value); setSelectedTaskId(null); void navigate({ to: "/workboard", search: { view: "manager" } }); }} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none">
+              <select value={selectedClientId} onChange={(e) => { setSelectedClientId(e.target.value); setSelectedTaskId(null); void navigate({ to: "/workboard", search: { view: "manager", taskId: undefined } }); }} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none">
                 <option value="">Pilih client</option>
                 {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
               </select>
@@ -228,7 +228,7 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
             tasks={tasks}
             onTaskCreated={refresh}
             onSelectTask={() => {
-              void navigate({ to: "/workboard", search: { view: "board" } });
+              void navigate({ to: "/workboard", search: { view: "board", taskId: undefined } });
               toast.info("Buka Task Manager untuk melihat dan mengelola task.");
             }}
           />

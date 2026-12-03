@@ -91,7 +91,7 @@ function WorkboardNavItem({
   return (
     <Link
       to="/workboard"
-      search={{ view }}
+      search={{ view, taskId: undefined }}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors",
@@ -290,7 +290,7 @@ export function AppSidebar() {
         <Button variant="ghost" size="icon" aria-label="Buka navigasi" onClick={() => setOpen(true)}>
           <Menu />
         </Button>
-        <Link to="/workboard" className="flex min-w-0 items-center gap-2">
+        <Link to="/workboard" search={{ view: "board", taskId: undefined }} className="flex min-w-0 items-center gap-2">
           <img src={appMark} alt="" width={28} height={28} className="size-7 shrink-0" />
           <span className="truncate text-sm font-semibold">Ebran Aset Digital</span>
         </Link>

@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WorkboardView } from "@/components/workboard/WorkboardView";
+import { WorkboardView, type WorkboardSection } from "@/components/workboard/WorkboardView";
+
+const isWorkboardSection = (value: unknown): value is WorkboardSection =>
+  value === "board" || value === "manager" || value === "inbox" || value === "calendar";
 
 function WorkboardRouteView() {
   const { view, taskId } = Route.useSearch();
@@ -8,7 +11,7 @@ function WorkboardRouteView() {
 
 export const Route = createFileRoute("/_authenticated/workboard")({
   validateSearch: (search: Record<string, unknown>) => ({
-    view: search.view === "manager" || search.view === "inbox" || search.view === "calendar" ? search.view : "board",
+    view: isWorkboardSection(search.view) ? search.view : "board",
     taskId: typeof search.taskId === "string" ? search.taskId : undefined,
   }),
   head: () => ({

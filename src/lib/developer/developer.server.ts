@@ -97,7 +97,7 @@ export async function saveDevAsset(db: Db, userId: string, input: DevAssetInput)
     status: input.status ?? "active",
     expires_at: input.expiresAt || null,
     project_id: input.projectId,
-    metadata: (input.metadata ?? {}) as Json,
+    metadata: (input.metadata ?? {}) as NonNullable<Json>,
   };
 
   if (input.value) payload.value_enc = await encryptSecret(input.value);

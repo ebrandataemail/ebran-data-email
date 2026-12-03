@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 // Homepage: the root forwards to /workboard (behind sign-in, so logged-out users hit /auth first).
 export const Route = createFileRoute("/")({
   beforeLoad: () => {
-    throw redirect({ to: "/workboard" });
+    throw redirect({ to: "/workboard", search: { view: "board", taskId: undefined } });
   },
   head: () => ({
     meta: [

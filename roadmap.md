@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix all current preview typecheck/build errors and verify the build
+
 - [ ] Set up Inbox AI analysis using the existing provider, durable results, safe retries, review and task creation; verify tests and database wiring
 
 - [ ] Review and align mobile navigation, page headers, forms, and workspace layouts; verify phone/tablet widths without changing data access
