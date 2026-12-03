@@ -58,6 +58,8 @@ export function ClientCreatePage() {
   const queryClient = useQueryClient();
   const saveClient = useServerFn(workspaceSaveClient);
   const saveProject = useServerFn(workspaceSaveProject);
+  const deleteClient = useServerFn(workspaceDeleteClient);
+  const deleteProject = useServerFn(workspaceDeleteProject);
 
   const [busy, setBusy] = useState(false);
   const [userInitials, setUserInitials] = useState("BF");
@@ -465,16 +467,7 @@ export function ClientCreatePage() {
 
         if (createdProjectId) {
           try {
-            await (await saveProject({ data: { id: createdProjectId, name: `${name.trim()} - Proyek Utama`, clientId: createdClientId, status: "archived" } })).id;
-            // The save call above is not a delete; use the dedicated delete server function instead.
-          } catch (cleanupError) {
-            console.error("[ClientCreatePage] Cleanup project failed:", cleanupError);
-          }
-        }
-
-        if (createdProjectId) {
-          try {
-            await workspaceDeleteProject({ data: { id: createdProjectId } });
+            await deleteProject({ data: { id: createdProjectId } });
           } catch (cleanupError) {
             console.error("[ClientCreatePage] Gagal menghapus project baru:", cleanupError);
             cleanupErrors.push("proyek");
@@ -482,7 +475,7 @@ export function ClientCreatePage() {
         }
 
         try {
-          await workspaceDeleteClient({ data: { id: createdClientId } });
+          await deleteClient({ data: { id: createdClientId } });
         } catch (cleanupError) {
           console.error("[ClientCreatePage] Gagal menghapus client baru:", cleanupError);
           cleanupErrors.push("client");
