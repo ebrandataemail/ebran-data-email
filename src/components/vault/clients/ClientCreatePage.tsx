@@ -482,7 +482,9 @@ export function ClientCreatePage() {
         }
       }
 
-      if (uploadedPaths.length) {
+      // Keep uploaded objects in place if any database rollback step failed;
+      // this avoids leaving surviving document rows pointing at deleted files.
+      if (uploadedPaths.length && cleanupErrors.length === 0) {
         try {
           const { error } = await supabase.storage.from("client-files").remove(uploadedPaths);
           if (error) throw error;
