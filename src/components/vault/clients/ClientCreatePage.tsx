@@ -35,7 +35,7 @@ import {
 import { toast } from "sonner";
 import { AppSidebar } from "@/components/vault/AppSidebar";
 import { supabase } from "@/integrations/supabase/client";
-import { workspaceSaveClient, workspaceSaveProject } from "@/lib/projects/projects.functions";
+import { workspaceDeleteClient, workspaceDeleteProject, workspaceSaveClient, workspaceSaveProject } from "@/lib/projects/projects.functions";
 
 const KEY = ["workspace", "projects-clients"] as const;
 
@@ -221,12 +221,18 @@ export function ClientCreatePage() {
     }
 
     setBusy(true);
+    let createdClientId: string | null = null;
+    let createdProjectId: string | null = null;
+    let createdUserId: string | null = null;
+    const uploadedPaths: string[] = [];
+
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) {
         throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
       }
       const userId = authData.user.id;
+      createdUserId = userId;
 
       // 1. Upload Logo if provided
       let logoPath: string | null = null;
@@ -237,6 +243,7 @@ export function ClientCreatePage() {
           .from("client-files")
           .upload(logoPath, logo, { contentType: logo.type, upsert: false });
         if (logoError) throw logoError;
+        uploadedPaths.push(logoPath);
       }
 
       // 2. Save Client Record
@@ -261,6 +268,7 @@ export function ClientCreatePage() {
         },
       });
       const clientId = savedClient.id;
+      createdClientId = clientId;
 
       // Persist the form's brand/profile fields as structured, reusable data.
       const { error: profileError } = await (supabase.from("client_brand_profiles" as any) as any)
@@ -291,6 +299,7 @@ export function ClientCreatePage() {
           status: status === "completed" ? "archived" : status === "active" ? "active" : "paused",
         },
       });
+      createdProjectId = project.id;
 
       // Save initial timeline events
       const hasInitialBrief = Boolean(
@@ -374,6 +383,7 @@ export function ClientCreatePage() {
       // 5. Upload Supporting Documents
       for (const file of documents) {
         const path = await uploadPrivateFile(userId, clientId, file, "documents");
+        uploadedPaths.push(path);
         const { error: documentError } = await supabase.from("client_documents").insert({
           user_id: userId,
           client_id: clientId,
@@ -385,7 +395,6 @@ export function ClientCreatePage() {
           file_size: file.size,
         });
         if (documentError) {
-          await supabase.storage.from("client-files").remove([path]);
           throw new Error(`Dokumen ${file.name} gagal disimpan: ${documentError.message}`);
         }
       }
@@ -394,7 +403,112 @@ export function ClientCreatePage() {
       toast.success("Klien & Proyek Baru Berhasil Disimpan!");
       await navigate({ to: "/clients" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menyimpan data klien.");
+      const cleanupErrors: string[] = [];
+
+      // Roll back only rows created for this newly generated client ID.
+      // Each cleanup step is isolated so one failure does not block the remaining cleanup.
+      if (createdUserId && createdClientId) {
+        const cleanupTasks: Array<{ label: string; run: () => Promise<unknown> }> = [
+          {
+            label: "dokumen",
+            run: async () => {
+              const { error } = await supabase
+                .from("client_documents")
+                .delete()
+                .eq("user_id", createdUserId!)
+                .eq("client_id", createdClientId!);
+              if (error) throw error;
+            },
+          },
+          {
+            label: "timeline",
+            run: async () => {
+              const { error } = await supabase
+                .from("client_timeline_events")
+                .delete()
+                .eq("user_id", createdUserId!)
+                .eq("client_id", createdClientId!);
+              if (error) throw error;
+            },
+          },
+          {
+            label: "aset digital",
+            run: async () => {
+              const { error } = await supabase
+                .from("client_digital_assets")
+                .delete()
+                .eq("user_id", createdUserId!)
+                .eq("client_id", createdClientId!);
+              if (error) throw error;
+            },
+          },
+          {
+            label: "profil brand",
+            run: async () => {
+              const { error } = await (supabase.from("client_brand_profiles" as any) as any)
+                .delete()
+                .eq("user_id", createdUserId!)
+                .eq("client_id", createdClientId!);
+              if (error) throw error;
+            },
+          },
+        ];
+
+        for (const task of cleanupTasks) {
+          try {
+            await task.run();
+          } catch (cleanupError) {
+            console.error(`[ClientCreatePage] Gagal membersihkan ${task.label}:`, cleanupError);
+            cleanupErrors.push(task.label);
+          }
+        }
+
+        if (createdProjectId) {
+          try {
+            await (await saveProject({ data: { id: createdProjectId, name: `${name.trim()} - Proyek Utama`, clientId: createdClientId, status: "archived" } })).id;
+            // The save call above is not a delete; use the dedicated delete server function instead.
+          } catch (cleanupError) {
+            console.error("[ClientCreatePage] Cleanup project failed:", cleanupError);
+          }
+        }
+
+        if (createdProjectId) {
+          try {
+            await workspaceDeleteProject({ data: { id: createdProjectId } });
+          } catch (cleanupError) {
+            console.error("[ClientCreatePage] Gagal menghapus project baru:", cleanupError);
+            cleanupErrors.push("proyek");
+          }
+        }
+
+        try {
+          await workspaceDeleteClient({ data: { id: createdClientId } });
+        } catch (cleanupError) {
+          console.error("[ClientCreatePage] Gagal menghapus client baru:", cleanupError);
+          cleanupErrors.push("client");
+        }
+      }
+
+      if (uploadedPaths.length) {
+        try {
+          const { error } = await supabase.storage.from("client-files").remove(uploadedPaths);
+          if (error) throw error;
+        } catch (cleanupError) {
+          console.error("[ClientCreatePage] Gagal membersihkan file upload:", cleanupError);
+          cleanupErrors.push("file Storage");
+        }
+      }
+
+      if (createdClientId) {
+        await queryClient.invalidateQueries({ queryKey: KEY });
+      }
+
+      const originalMessage = err instanceof Error ? err.message : "Gagal menyimpan data klien.";
+      toast.error(
+        cleanupErrors.length
+          ? `${originalMessage} Pembersihan sebagian gagal (${cleanupErrors.join(", ")}); periksa log server.`
+          : originalMessage,
+      );
     } finally {
       setBusy(false);
     }
