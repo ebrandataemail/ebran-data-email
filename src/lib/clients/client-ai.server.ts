@@ -432,7 +432,7 @@ export async function importClientBrandSource(supabase: Db, userId: string, clie
   if (!value) throw new AiError(400, "Sumber ini tidak memiliki URL atau username untuk diimpor.");
   const isSocial = source.name === "Social Media Profile";
   const url = isSocial
-    ? (/^https?:\\/\\//i.test(value) ? value : socialProfileUrl("instagram", value))
+    ? (/^https?:\/\//i.test(value) ? value : socialProfileUrl("instagram", value))
     : normalizeWebUrl(value);
   if (!url) throw new AiError(400, "URL sumber tidak valid.");
   await (supabase.from("client_brand_assets" as any) as any)
