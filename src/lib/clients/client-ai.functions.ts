@@ -97,6 +97,39 @@ export const aiClientProfile = createServerFn({ method: "POST" })
     }),
   );
 
+
+/** Generate a company-profile draft from the authenticated client's saved data and private source files.
+ * The result is returned to the form for review; persistence happens only when the user saves the profile.
+ */
+export const aiClientProfileDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { clientId: string; mode?: ClientAiMode; text?: string }) => {
+    const clientId = uuidOrNull(input?.clientId);
+    if (!clientId) throw new Error("ID client tidak valid.");
+    const mode: ClientAiMode = input?.mode === "prompt" ? "prompt" : "prompt";
+    return {
+      clientId,
+      mode,
+      text: String(input?.text ?? "").slice(0, 3000),
+    };
+  })
+  .handler(async ({ data, context }) =>
+    safely(async () => {
+      const brief = await loadClientBrief(context.supabase, context.userId, data.clientId);
+      if (!brief) throw new Error("Client tidak ditemukan.");
+      const saved = await loadClientSourceFiles(context.supabase, context.userId, data.clientId);
+      const result = await buildClientProfile({
+        mode: data.mode,
+        text: data.text,
+        platform: "instagram",
+        file: null,
+        brief,
+        savedFiles: saved.files,
+      });
+      return { ...result, warnings: [...result.warnings, ...saved.warnings] };
+    }),
+  );
+
 /** One AI button on a profile card: generate that card's fields and save them directly. */
 export const aiClientCard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
