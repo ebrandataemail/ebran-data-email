@@ -472,7 +472,7 @@ export function ClientDetailWorkspace({
         vault_notes: profile.vaultNotes || current.vault_notes,
         primary_color: profile.primaryColor || current.primary_color,
         secondary_color: profile.secondaryColor || current.secondary_color,
-        tags: profile.tags?.length ? profile.tags.join(", ") : current.tags,
+        tags: [...(profile.tags ?? []), ...(profile.fonts ?? []).map((font) => `Font: ${font}`)].join(", ") || current.tags,
         service_priority: profile.servicePriority || current.service_priority || "standard",
       }));
       setEditingClientProfile(true);
