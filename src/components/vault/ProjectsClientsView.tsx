@@ -362,9 +362,112 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                   onEditProject={startProjectEdit}
                   onAddProject={startCreate}
                 />
+              ) : isClients ? (
+                <div className={cn(surface, "overflow-hidden")}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px] text-left text-sm">
+                      <thead className="bg-subtle text-xs text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-3 font-medium">Client / Perusahaan</th>
+                          <th className="px-4 py-3 font-medium">Kontak</th>
+                          <th className="px-4 py-3 font-medium">Status</th>
+                          <th className="px-4 py-3 font-medium">Industri</th>
+                          <th className="px-4 py-3 text-right font-medium">Proyek</th>
+                          <th className="px-4 py-3 text-right font-medium">Aset</th>
+                          <th className="px-4 py-3 text-right font-medium">Dokumen</th>
+                          <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {data!.clients.map((client) => {
+                          const clientStatusMeta = client.clientStatus
+                            ? statusBadgeStyles[client.clientStatus]
+                            : null;
+                          return (
+                            <tr key={client.id} className="transition-colors hover:bg-subtle/70">
+                              <td className="px-4 py-3">
+                                <button
+                                  type="button"
+                                  className="flex min-w-0 items-center gap-3 text-left"
+                                  onClick={() => setSelectedClientId(client.id)}
+                                >
+                                  <ClientLogoAvatar logoPath={client.logoPath} name={client.name} />
+                                  <span className="min-w-0">
+                                    <span className="block truncate font-medium text-foreground">{client.name}</span>
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                      {client.legalName || client.website || "Client"}
+                                      {client.city ? ` · ${client.city}` : ""}
+                                    </span>
+                                  </span>
+                                </button>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className="block max-w-[220px] truncate text-xs text-foreground">
+                                  {client.contactEmail || "—"}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {client.contactPhone || "—"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                {clientStatusMeta ? (
+                                  <Badge variant={clientStatusMeta.variant}>{clientStatusMeta.label}</Badge>
+                                ) : <span className="text-xs text-muted-foreground">—</span>}
+                              </td>
+                              <td className="px-4 py-3 text-xs text-muted-foreground">{client.industry || "—"}</td>
+                              <td className="px-4 py-3 text-right tabular-nums">{client.projectCount}</td>
+                              <td className="px-4 py-3 text-right tabular-nums">{(client as any).digitalAssetCount ?? 0}</td>
+                              <td className="px-4 py-3 text-right tabular-nums">{(client as any).documentCount ?? 0}</td>
+                              <td className="px-4 py-3">
+                                <div className="flex justify-end gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setSelectedClientId(client.id)}
+                                  >
+                                    Buka
+                                  </Button>
+                                  <Button
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    onClick={() => startClientEdit(client)}
+                                    aria-label={`Edit ${client.name}`}
+                                  >
+                                    <Pencil />
+                                  </Button>
+                                  <Button
+                                    size="icon-sm"
+                                    variant="ghost-danger"
+                                    onClick={() => void remove(client.id)}
+                                    aria-label={`Hapus ${client.name}`}
+                                  >
+                                    <Trash2 />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {data!.clients.length === 0 && (
+                          <tr>
+                            <td colSpan={8} className="px-6 py-12 text-center">
+                              <p className="text-sm font-medium text-foreground">Belum ada client.</p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Klik Tambah Client Baru untuk membuat data client pertama.
+                              </p>
+                              <Button className="mt-4" onClick={() => void navigate({ to: "/clients/new" })}>
+                                <Plus className="mr-1.5 size-4" />
+                                Tambah Client Baru
+                              </Button>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               ) : (
                 /* Grid View */
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {(isClients ? data!.clients : data!.projects).map((item) => {
                     const client = isClients ? (item as Client) : null;
                     const project = isClients ? null : (item as Project);
