@@ -338,7 +338,7 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       importStatus: source.import_status ?? "not_started",
       importedContent: source.import_status === "completed" && source.imported_content
         ? (() => {
-            const content = source.imported_content as Record<string, unknown>;
+            const content = source.imported_content as unknown as Record<string, unknown>;
             return { ...content, text: String(content.text ?? "").slice(0, 8000) };
           })()
         : null,
