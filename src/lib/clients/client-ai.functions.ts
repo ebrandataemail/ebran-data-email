@@ -9,6 +9,7 @@ import {
   generateClientField,
   loadClientBrief,
   loadClientSourceFiles,
+  importClientBrandSource,
   saveClientProfile,
 } from "./client-ai.server";
 
@@ -156,6 +157,19 @@ const CLIENT_FIELDS: ClientAiField[] = [
   "do_rules", "dont_rules", "important_notes", "vault_notes",
   "primary_color", "secondary_color", "tags",
 ];
+
+/** Import a saved public website/social source and persist its extracted page facts. */
+export const aiImportBrandSource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { clientId: string; assetId: string }) => {
+    const clientId = uuidOrNull(input?.clientId);
+    const assetId = uuidOrNull(input?.assetId);
+    if (!clientId || !assetId) throw new Error("ID sumber atau client tidak valid.");
+    return { clientId, assetId };
+  })
+  .handler(async ({ data, context }) =>
+    safely(() => importClientBrandSource(context.supabase, context.userId, data.clientId, data.assetId)),
+  );
 
 /** Generate one Brand Profile field and return it for review before saving. */
 export const aiClientField = createServerFn({ method: "POST" })
