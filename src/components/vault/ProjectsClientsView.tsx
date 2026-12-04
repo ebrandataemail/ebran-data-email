@@ -468,6 +468,7 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                 </div>
               ) : (
                 /* Grid View */
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {(isClients ? data!.clients : data!.projects).map((item) => {
                     const client = isClients ? (item as Client) : null;
                     const project = isClients ? null : (item as Project);
