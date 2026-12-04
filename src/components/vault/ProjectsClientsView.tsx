@@ -14,7 +14,6 @@ import {
   LayoutGrid,
   Mail,
   Megaphone,
-  Pencil,
   Plus,
   Trello,
   Trash2,
@@ -59,7 +58,7 @@ import {
 } from "@/lib/projects/deadline";
 import { cn } from "@/lib/utils";
 import { ClientDetailWorkspace } from "./clients/ClientDetailWorkspace";
-import { ClientDialog, type ClientData } from "./clients/ClientDialog";
+import type { ClientData } from "./clients/ClientDialog";
 import { KanbanBoard } from "./projects/KanbanBoard";
 
 const KEY = ["workspace", "projects-clients"] as const;
@@ -305,9 +304,38 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                   ClientData
               }
               onBack={() => setSelectedClientId(null)}
-              onEdit={() =>
-                startClientEdit(data.clients.find((client) => client.id === selectedClientId)!)
-              }
+              onSaveClient={async (clientData) => {
+                setBusy(true);
+                try {
+                  await saveClient({
+                    data: {
+                      id: selectedClientId,
+                      name: clientData.name,
+                      description: clientData.description,
+                      website: clientData.website,
+                      legalName: clientData.legalName,
+                      industry: clientData.industry,
+                      contactName: clientData.contactName,
+                      contactEmail: clientData.contactEmail,
+                      contactPhone: clientData.contactPhone,
+                      address: clientData.address,
+                      city: clientData.city,
+                      logoPath: clientData.logoPath,
+                      companyProfile: clientData.companyProfile,
+                      scopeOfWork: clientData.scopeOfWork,
+                      internalNotes: clientData.internalNotes,
+                      clientStatus: clientData.clientStatus,
+                    },
+                  });
+                  await queryClient.invalidateQueries({ queryKey: KEY });
+                  toast.success("Profil client berhasil diperbarui");
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : "Gagal menyimpan profil client.");
+                  throw error;
+                } finally {
+                  setBusy(false);
+                }
+              }}
             />
           ) : (
             <>
@@ -386,11 +414,7 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                           return (
                             <tr key={client.id} className="transition-colors hover:bg-subtle/70">
                               <td className="px-4 py-3">
-                                <button
-                                  type="button"
-                                  className="flex min-w-0 items-center gap-3 text-left"
-                                  onClick={() => setSelectedClientId(client.id)}
-                                >
+                                <div className="flex min-w-0 items-center gap-3 text-left">
                                   <ClientLogoAvatar logoPath={client.logoPath} name={client.name} />
                                   <span className="min-w-0">
                                     <span className="block truncate font-medium text-foreground">{client.name}</span>
@@ -399,7 +423,7 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                                       {client.city ? ` · ${client.city}` : ""}
                                     </span>
                                   </span>
-                                </button>
+                                </div>
                               </td>
                               <td className="px-4 py-3">
                                 <span className="block max-w-[220px] truncate text-xs text-foreground">
@@ -426,14 +450,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                                     onClick={() => setSelectedClientId(client.id)}
                                   >
                                     Buka
-                                  </Button>
-                                  <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    onClick={() => startClientEdit(client)}
-                                    aria-label={`Edit ${client.name}`}
-                                  >
-                                    <Pencil />
                                   </Button>
                                   <Button
                                     size="icon-sm"
@@ -658,34 +674,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
           )}
         </section>
       </main>
-
-      {/* Client Edit Dialog */}
-      <ClientDialog
-        open={open && isClients}
-        onOpenChange={setOpen}
-        client={editingClient as ClientData | null}
-        busy={busy}
-        onSave={async (clientData) => {
-          setBusy(true);
-          try {
-            await saveClient({
-              data: {
-                id: editingClient?.id ?? null,
-                name: clientData.name,
-                description: clientData.description,
-                website: clientData.website,
-              },
-            });
-            await queryClient.invalidateQueries({ queryKey: KEY });
-            toast.success("Client tersimpan");
-            setOpen(false);
-          } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Gagal menyimpan data.");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
 
       {/* Project Dialog */}
       <Dialog open={open && !isClients} onOpenChange={setOpen}>
