@@ -33,6 +33,7 @@ export const profileSchema = z.object({
   name: z.string().describe("Nama merek/perusahaan. Kosong bila tidak diketahui."),
   legalName: z.string().describe("Nama badan hukum, mis. PT. ... Kosong bila tidak tertulis."),
   industry: z.string().describe("Bidang usaha singkat."),
+  contactName: z.string().describe("Nama PIC/kontak yang tertulis. Kosong bila tidak diketahui."),
   contactEmail: z.string().describe("Email kontak publik yang tertulis. Jangan mengarang."),
   contactPhone: z.string().describe("Nomor telepon/WA publik yang tertulis. Jangan mengarang."),
   website: z.string().describe("Domain website resmi."),
@@ -586,6 +587,7 @@ export async function saveClientProfile(
       typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
     const fields: Database["public"]["Tables"]["clients"]["Update"] = {      legal_name: pick(profile.legalName, 180),
       industry: pick(profile.industry, 120),
+      contact_name: pick(profile.contactName, 180),
       contact_email: pick(profile.contactEmail, 254),
       contact_phone: pick(profile.contactPhone, 40),
       website: pick(profile.website, 300),
