@@ -137,7 +137,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<PriorityLevel>("medium");
-  const [website, setWebsite] = useState("");
   const [clientId, setClientId] = useState("none");
   const [status, setStatus] = useState("on-process");
   const [busy, setBusy] = useState(false);
@@ -152,7 +151,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
     setDescription("");
     setDueDate("");
     setPriority("medium");
-    setWebsite("");
     setClientId("none");
     setStatus("on-process");
     setOpen(true);
