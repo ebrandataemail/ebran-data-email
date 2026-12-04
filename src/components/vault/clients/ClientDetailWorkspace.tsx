@@ -942,6 +942,161 @@ export function ClientDetailWorkspace({
           </section>
 
           {/* TAB CONTENT: PROFILE CLIENT */}
+
+              {/* ✨ AI PROFILE BUILDER WIDGET ✨ */}
+              <div className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/50 shadow-soft">
+                <div className="pointer-events-none absolute right-0 top-0 p-8 opacity-20">
+                  <div className="size-32 rounded-full bg-primary/10 blur-3xl"></div>
+                </div>
+
+                <div className="relative z-10 flex items-center justify-between border-b border-border px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
+                      <Sparkles className="size-4" />
+                    </div>
+                    <div>
+                      <h2 className="mb-1 text-sm font-bold leading-none text-foreground">
+                        Sumber Data Profil
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        Simpan sumber brand dan brief ke database. Tidak ada pemanggilan AI eksternal atau token Lovable.
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="ghost"
+                    type="button"
+                    onClick={() => setShowAIPanel(!showAIPanel)}
+                    className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
+                  >
+                    {showAIPanel ? (
+                      <>
+                        <ChevronUp className="size-3.5" /> Sembunyikan
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="size-3.5" /> Tampilkan Sumber Profil
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {showAIPanel && (
+                  <div className="relative z-10 block p-5">
+                    <div className="mb-5 flex flex-wrap gap-2">
+                      <Button variant="ghost"
+                        type="button"
+                        onClick={() => setAITab("upload")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "upload" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
+                      >
+                        <FileUp className="size-3.5" /> Upload File
+                      </Button>
+                      <Button variant="ghost"
+                        type="button"
+                        onClick={() => setAITab("link")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "link" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
+                      >
+                        <LinkIcon className="size-3.5" /> Link / URL
+                      </Button>
+                      <Button variant="ghost"
+                        type="button"
+                        onClick={() => setAITab("social")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "social" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
+                      >
+                        <Instagram className="size-3.5" /> Social Media
+                      </Button>
+                      <Button variant="ghost"
+                        type="button"
+                        onClick={() => setAITab("prompt")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "prompt" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
+                      >
+                        <MessageSquareDashed className="size-3.5" /> Custom Prompt
+                      </Button>
+                    </div>
+
+                    {/* Content Section */}
+                    {aiTab === "upload" && (
+                      <div
+                        onClick={() => document.getElementById("ai-file-input")?.click()}
+                        className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer transition-colors hover:bg-primary/10"
+                      >
+                        <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform group-hover:scale-110">
+                          <CloudUpload className="size-5" />
+                        </div>
+                        <h3 className="mb-1 text-xs font-bold text-foreground">
+                          Upload Brand Guideline / Company Profile / Brief
+                        </h3>
+                        <p className="text-xs text-muted-foreground">
+                          PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, WEBP · Maks. 20 MB.
+                        </p>
+                        <Input
+                          type="file"
+                          id="ai-file-input"
+                          accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                          className="hidden"
+                          onChange={(e) => setBrandSourceFile(e.target.files?.[0] ?? null)}
+                        />
+                      </div>
+                    )}
+
+                    {aiTab === "link" && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Masukkan URL Website atau Landing Page Klien:
+                        </label>
+                        <Input
+                          type="url"
+                          value={brandSourceUrl}
+                          onChange={(e) => setBrandSourceUrl(e.target.value)}
+                          placeholder="https://example.com"
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    {aiTab === "social" && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Username Instagram / Facebook / TikTok Klien:
+                        </label>
+                        <Input
+                          type="text"
+                          value={brandSourceSocial}
+                          onChange={(e) => setBrandSourceSocial(e.target.value)}
+                          placeholder="@username"
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    {aiTab === "prompt" && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Instruksi Khusus Profil Brand:
+                        </label>
+                        <Textarea
+                          rows={2}
+                          value={brandSourcePrompt}
+                          onChange={(e) => setBrandSourcePrompt(e.target.value)}
+                          placeholder="Instruksi khusus tentang profil, tone, dan batasan brand..."
+                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="mt-5 flex justify-end">
+                      <Button variant="ghost"
+                        type="button"
+                        onClick={() => void handleSaveBrandSource()}
+                        disabled={busy}
+                        className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-soft transition-all hover:shadow-soft disabled:opacity-50"
+                      >
+                        <Save className="size-4" />
+                        {busy ? "Menyimpan..." : "Simpan Sumber Profil"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
           {activeTab === "profile" && (
             <div className="space-y-5 animate-fade-in">
               <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
@@ -1174,160 +1329,7 @@ export function ClientDetailWorkspace({
                   )}
                 </section>
 
-              {/* ✨ AI PROFILE BUILDER WIDGET ✨ */}
-              <div className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/50 shadow-soft">
-                <div className="pointer-events-none absolute right-0 top-0 p-8 opacity-20">
-                  <div className="size-32 rounded-full bg-primary/10 blur-3xl"></div>
-                </div>
 
-                <div className="relative z-10 flex items-center justify-between border-b border-border px-5 py-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
-                      <Sparkles className="size-4" />
-                    </div>
-                    <div>
-                      <h2 className="mb-1 text-sm font-bold leading-none text-foreground">
-                        Sumber Data Profil
-                      </h2>
-                      <p className="text-xs text-muted-foreground">
-                        Simpan sumber brand dan brief ke database. Tidak ada pemanggilan AI eksternal atau token Lovable.
-                      </p>
-                    </div>
-                  </div>
-                  <Button variant="ghost"
-                    type="button"
-                    onClick={() => setShowAIPanel(!showAIPanel)}
-                    className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
-                  >
-                    {showAIPanel ? (
-                      <>
-                        <ChevronUp className="size-3.5" /> Sembunyikan
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="size-3.5" /> Tampilkan Sumber Profil
-                      </>
-                    )}
-                  </Button>
-                </div>
-
-                {showAIPanel && (
-                  <div className="relative z-10 block p-5">
-                    <div className="mb-5 flex flex-wrap gap-2">
-                      <Button variant="ghost"
-                        type="button"
-                        onClick={() => setAITab("upload")}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "upload" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
-                      >
-                        <FileUp className="size-3.5" /> Upload File
-                      </Button>
-                      <Button variant="ghost"
-                        type="button"
-                        onClick={() => setAITab("link")}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "link" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
-                      >
-                        <LinkIcon className="size-3.5" /> Link / URL
-                      </Button>
-                      <Button variant="ghost"
-                        type="button"
-                        onClick={() => setAITab("social")}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "social" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
-                      >
-                        <Instagram className="size-3.5" /> Social Media
-                      </Button>
-                      <Button variant="ghost"
-                        type="button"
-                        onClick={() => setAITab("prompt")}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${ aiTab === "prompt" ? "bg-primary font-semibold text-primary-foreground" : "border border-border bg-card font-medium text-muted-foreground hover:bg-muted/50" }`}
-                      >
-                        <MessageSquareDashed className="size-3.5" /> Custom Prompt
-                      </Button>
-                    </div>
-
-                    {/* Content Section */}
-                    {aiTab === "upload" && (
-                      <div
-                        onClick={() => document.getElementById("ai-file-input")?.click()}
-                        className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer transition-colors hover:bg-primary/10"
-                      >
-                        <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform group-hover:scale-110">
-                          <CloudUpload className="size-5" />
-                        </div>
-                        <h3 className="mb-1 text-xs font-bold text-foreground">
-                          Upload Brand Guideline / Company Profile / Brief
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, WEBP · Maks. 20 MB.
-                        </p>
-                        <Input
-                          type="file"
-                          id="ai-file-input"
-                          accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
-                          className="hidden"
-                          onChange={(e) => setBrandSourceFile(e.target.files?.[0] ?? null)}
-                        />
-                      </div>
-                    )}
-
-                    {aiTab === "link" && (
-                      <div className="space-y-2">
-                        <label className="text-xs font-semibold text-foreground">
-                          Masukkan URL Website atau Landing Page Klien:
-                        </label>
-                        <Input
-                          type="url"
-                          value={brandSourceUrl}
-                          onChange={(e) => setBrandSourceUrl(e.target.value)}
-                          placeholder="https://example.com"
-                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
-                        />
-                      </div>
-                    )}
-
-                    {aiTab === "social" && (
-                      <div className="space-y-2">
-                        <label className="text-xs font-semibold text-foreground">
-                          Username Instagram / Facebook / TikTok Klien:
-                        </label>
-                        <Input
-                          type="text"
-                          value={brandSourceSocial}
-                          onChange={(e) => setBrandSourceSocial(e.target.value)}
-                          placeholder="@username"
-                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
-                        />
-                      </div>
-                    )}
-
-                    {aiTab === "prompt" && (
-                      <div className="space-y-2">
-                        <label className="text-xs font-semibold text-foreground">
-                          Instruksi Khusus Profil Brand:
-                        </label>
-                        <Textarea
-                          rows={2}
-                          value={brandSourcePrompt}
-                          onChange={(e) => setBrandSourcePrompt(e.target.value)}
-                          placeholder="Instruksi khusus tentang profil, tone, dan batasan brand..."
-                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
-                        />
-                      </div>
-                    )}
-
-                    <div className="mt-5 flex justify-end">
-                      <Button variant="ghost"
-                        type="button"
-                        onClick={() => void handleSaveBrandSource()}
-                        disabled={busy}
-                        className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-soft transition-all hover:shadow-soft disabled:opacity-50"
-                      >
-                        <Save className="size-4" />
-                        {busy ? "Menyimpan..." : "Simpan Sumber Profil"}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
 
               <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
                 <div className="mb-3 flex items-center justify-between gap-2">
