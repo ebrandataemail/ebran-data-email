@@ -335,13 +335,17 @@ export function ClientDetailWorkspace({
   const pendingFileAssets = workflowAssets.filter((asset) => asset.file_path && !workflowExtractions.some((row) => row.asset_id === asset.id && ["completed", "failed", "processing"].includes(row.status)));
   const processingSources = workflowExtractions.some((row) => row.status === "processing") || sourceImportAssets.some((asset) => asset.import_status === "processing");
   const failedSources = workflowExtractions.some((row) => row.status === "failed") || sourceImportAssets.some((asset) => asset.import_status === "failed");
-  const allContentSourcesProcessed = pendingFileAssets.length === 0 && sourceImportAssets.every((asset) => asset.import_status === "completed");
+  const fileAssets = workflowAssets.filter((asset) => Boolean(asset.file_path));
+  const hasProcessableSources = fileAssets.length > 0 || sourceImportAssets.length > 0;
+  const allFilesOcrDone = fileAssets.every((asset) => workflowExtractions.some((row) => row.asset_id === asset.id && row.status === "completed"));
+  const allPublicImportsDone = sourceImportAssets.every((asset) => asset.import_status === "completed");
+  const allContentSourcesProcessed = pendingFileAssets.length === 0 && allPublicImportsDone;
   const stageStatuses = [
-    workflowAssets.length ? "Selesai" : "Belum dimulai",
-    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : allContentSourcesProcessed ? "Selesai" : workflowAssets.length ? "Perlu tindakan" : "Belum dimulai",
-    completedExtractions.length || sourceImportAssets.some((asset) => asset.import_status === "completed") ? "Selesai" : processingSources ? "Sedang diproses" : workflowAssets.some((asset) => asset.file_path || sourceImportAssets.includes(asset)) ? (failedSources ? "Gagal" : "Perlu tindakan") : "Selesai",
-    completedExtractions.length ? (completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : "Perlu tindakan") : (workflowAssets.some((asset) => asset.file_path) ? "Perlu tindakan" : "Selesai"),
-    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : (workflowAssets.some((asset) => asset.file_path) ? "Perlu tindakan" : "Selesai"),
+    workflowAssets.length || (dbData?.docs?.length ?? 0) ? "Selesai" : "Belum dimulai",
+    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allContentSourcesProcessed ? "Selesai" : "Perlu tindakan",
+    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
+    !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
+    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? "Perlu tindakan" : "Selesai",
     aiDraftGenerated ? "Selesai" : "Belum dimulai",
     aiDraftSaved ? "Selesai" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
   ] as const;
@@ -726,6 +730,9 @@ export function ClientDetailWorkspace({
     if (!asset.file_path) return;
     setOcrProcessingAssetId(String(asset.id));
     try {
+      await (supabase.from("client_source_extractions" as any) as any)
+        .update({ reviewed_at: null, verified_groups: [] })
+        .eq("asset_id", asset.id).eq("client_id", client.id);
       const { data, error } = await supabase.functions.invoke("client-source-ocr", {
         body: { assetId: asset.id },
       });
@@ -1363,13 +1370,13 @@ export function ClientDetailWorkspace({
                     {aiTab === "social" && (
                       <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground">
-                          Username Instagram / Facebook / TikTok Klien:
+                          URL profil/post publik atau username Instagram Klien:
                         </label>
                         <Input
                           type="text"
                           value={brandSourceSocial}
                           onChange={(e) => setBrandSourceSocial(e.target.value)}
-                          placeholder="@username"
+                          placeholder="@username atau https://instagram.com/p/..."
                           className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
                       </div>
