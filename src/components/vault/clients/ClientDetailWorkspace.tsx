@@ -226,7 +226,7 @@ export function ClientDetailWorkspace({
   const query = useQuery({
     queryKey,
     queryFn: async () => {
-      const [eventsRes, assetsRes, docsRes, tasksRes, brandProfileRes, brandAssetsRes] = await Promise.all([
+      const [eventsRes, assetsRes, docsRes, tasksRes, brandProfileRes, brandAssetsRes, extractionsRes] = await Promise.all([
         supabase
           .from("client_timeline_events")
           .select("*")
@@ -252,9 +252,10 @@ export function ClientDetailWorkspace({
           .eq("client_id", client.id)
           .maybeSingle(),
         supabase.from("client_brand_assets").select("*").eq("client_id", client.id).order("created_at", { ascending: false }),
+        (supabase.from("client_source_extractions" as any) as any).select("*").eq("client_id", client.id).order("created_at", { ascending: false }).limit(12),
       ]);
 
-      const queryError = eventsRes.error || assetsRes.error || docsRes.error || tasksRes.error || brandProfileRes.error || brandAssetsRes.error;
+      const queryError = eventsRes.error || assetsRes.error || docsRes.error || tasksRes.error || brandProfileRes.error || brandAssetsRes.error || extractionsRes.error;
       if (queryError) throw new Error(queryError.message || "Gagal memuat workspace client.");
 
       const events: DBRow[] = eventsRes.data ?? [];
@@ -271,6 +272,7 @@ export function ClientDetailWorkspace({
         tasks,
         brandProfile: brandProfileRes.data ?? null,
         brandAssets: brandAssetsRes.data ?? [],
+        extractions: extractionsRes.data ?? [],
         userId: authData.user?.id ?? "",
       };
     },
@@ -281,6 +283,7 @@ export function ClientDetailWorkspace({
       "clients",
       "client_brand_profiles",
       "client_brand_assets",
+      "client_source_extractions",
       "client_tasks",
       "client_documents",
       "client_digital_assets",
@@ -1203,20 +1206,39 @@ export function ClientDetailWorkspace({
                           {dbData.brandAssets.map((asset: DBRow) => {
                             const kind = String(asset.notes ?? "").match(/source_kind=(brand_guideline|company_profile|brief_setup)/)?.[1] ?? "brand_guideline";
                             const label = kind === "company_profile" ? "Company Profile" : kind === "brief_setup" ? "Brief Setup" : "Brand Guideline";
+                            const extraction = (dbData?.extractions ?? []).find((row: DBRow) => row.asset_id === asset.id);
+                            const normalized = extraction?.normalized_data && typeof extraction.normalized_data === "object" ? extraction.normalized_data : null;
                             return (
-                              <div key={asset.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <FileText className="size-4 shrink-0 text-primary" />
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-semibold text-foreground">{asset.name}</p>
-                                    <p className="text-xs text-muted-foreground">{label} · {new Date(asset.created_at).toLocaleString("id-ID")}</p>
+                              <div key={asset.id} className="space-y-2 rounded-lg border border-border bg-card p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <FileText className="size-4 shrink-0 text-primary" />
+                                    <div className="min-w-0">
+                                      <p className="truncate text-xs font-semibold text-foreground">{asset.name}</p>
+                                      <p className="text-xs text-muted-foreground">{label} · {new Date(asset.created_at).toLocaleString("id-ID")}</p>
+                                      {extraction && <p className="text-xs text-muted-foreground">OCR: {extraction.status} · {extraction.page_count ?? 0} halaman</p>}
+                                    </div>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
+                                    {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void handleProcessBrandSourceOcr(asset)} disabled={ocrProcessingAssetId === String(asset.id)}><Sparkles className="mr-1 size-3.5" />{ocrProcessingAssetId === String(asset.id) ? "Memproses..." : "Proses OCR"}</Button>}
+                                    <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
                                   </div>
                                 </div>
-                                <div className="flex shrink-0 items-center gap-1">
-                                  {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
-                                  {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void handleProcessBrandSourceOcr(asset)} disabled={ocrProcessingAssetId === String(asset.id)}><Sparkles className="mr-1 size-3.5" />{ocrProcessingAssetId === String(asset.id) ? "Memproses..." : "Proses OCR"}</Button>}
-                                  <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
-                                </div>
+                                {normalized && (
+                                  <details className="rounded-md border border-border bg-muted/30 p-2">
+                                    <summary className="cursor-pointer text-xs font-semibold text-foreground">Lihat hasil normalisasi OCR</summary>
+                                    <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+                                      {Object.entries(normalized).filter(([key, value]) => key !== "lines" && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0)).map(([key, value]) => (
+                                        <div key={key} className="min-w-0">
+                                          <dt className="text-xs text-muted-foreground">{key.replaceAll("_", " ")}</dt>
+                                          <dd className="break-words text-xs text-foreground">{Array.isArray(value) ? value.join(", ") : String(value)}</dd>
+                                        </div>
+                                      ))}
+                                    </dl>
+                                    {extraction.quality_report?.missing_fields?.length > 0 && <p className="mt-2 text-xs text-amber-700">Perlu diverifikasi: {extraction.quality_report.missing_fields.join(", ")}</p>}
+                                  </details>
+                                )}
                               </div>
                             );
                           })}
