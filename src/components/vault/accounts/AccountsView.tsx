@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -58,6 +59,7 @@ import { triggerAssetCommandPalette } from "@/lib/vault/palette-trigger";
 import { CopyButton } from "../primitives";
 import { errorMessage } from "../use-ai";
 import { AccountDialog } from "./AccountDialog";
+import { AccountVaultCard } from "./AccountVaultCard";
 import { ImportDialog } from "./ImportDialog";
 import {
   ACCOUNTS_KEY,
@@ -182,6 +184,7 @@ export function AccountsView() {
     account: null,
   });
   const [deleting, setDeleting] = useState<VaultAccount | null>(null);
+  const [detailAccount, setDetailAccount] = useState<VaultAccount | null>(null);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -375,7 +378,7 @@ export function AccountsView() {
                       <TableHead>Password</TableHead>
                       <TableHead>Proyek Lovable</TableHead>
                       <TableHead className="whitespace-nowrap">{sortButton("createdAt", "Created At")}</TableHead>
-                      <TableHead className="w-24 pr-5 text-right">Aksi</TableHead>
+                      <TableHead className="w-40 pr-5 text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -441,6 +444,15 @@ export function AccountsView() {
                         </TableCell>
                         <TableCell className="pr-5">
                           <div className="flex justify-end gap-1">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 gap-1.5 px-2"
+                              onClick={() => setDetailAccount(a)}
+                            >
+                              <Eye className="size-3.5" />
+                              Detail
+                            </Button>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
@@ -489,6 +501,31 @@ export function AccountsView() {
         </div>
       </main>
 
+      <Dialog open={!!detailAccount} onOpenChange={(open) => !open && setDetailAccount(null)}>
+        <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto p-0">
+          <DialogHeader className="px-5 pt-5 sm:px-6">
+            <DialogTitle>Detail Akun</DialogTitle>
+            <DialogDescription>
+              Informasi lengkap, keamanan, catatan, inbox, akun digital, dan lampiran akun.
+            </DialogDescription>
+          </DialogHeader>
+          {detailAccount && (
+            <div className="px-4 pb-5 sm:px-6">
+              <AccountVaultCard
+                key={detailAccount.id}
+                account={detailAccount}
+                onDelete={() => {
+                  setDeleting(detailAccount);
+                  setDetailAccount(null);
+                }}
+                passwordCell={<PasswordCell account={detailAccount} />}
+                riskBadges={null}
+                defaultExpanded
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <AccountDialog
         open={editing.open}

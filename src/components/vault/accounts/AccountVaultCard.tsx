@@ -89,16 +89,18 @@ export function AccountVaultCard({
   onDelete,
   passwordCell,
   riskBadges,
+  defaultExpanded = false,
 }: {
   account: VaultAccount;
   onDelete: () => void;
   passwordCell: ReactNode;
   riskBadges: ReactNode;
+  defaultExpanded?: boolean;
 }) {
   const queryClient = useQueryClient();
   const saveFn = useServerFn(vaultSaveAccount);
 
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [isEditing, setIsEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
