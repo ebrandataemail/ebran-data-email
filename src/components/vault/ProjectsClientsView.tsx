@@ -160,7 +160,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
 
   const startProjectEdit = (project: Project) => {
     setEditingProject(project);
-    setEditingClient(null);
     setName(project.name);
     const parsed = parseProjectDescription(project.description);
     setDescription(parsed.cleanDescription);
@@ -175,22 +174,18 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
     event.preventDefault();
     setBusy(true);
     try {
-      if (mode === "clients") {
-        await saveClient({ data: { id: editingClient?.id ?? null, name, description, website } });
-      } else {
-        const fullDesc = formatProjectDescription(description, dueDate, priority);
-        await saveProject({
-          data: {
-            id: editingProject?.id ?? null,
-            name,
-            description: fullDesc,
-            clientId: clientId === "none" ? null : clientId,
-            status,
-          },
-        });
-      }
+      const fullDesc = formatProjectDescription(description, dueDate, priority);
+      await saveProject({
+        data: {
+          id: editingProject?.id ?? null,
+          name,
+          description: fullDesc,
+          clientId: clientId === "none" ? null : clientId,
+          status,
+        },
+      });
       await queryClient.invalidateQueries({ queryKey: KEY });
-      toast.success(mode === "clients" ? "Client tersimpan" : "Proyek tersimpan");
+      toast.success("Proyek tersimpan");
       setOpen(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal menyimpan data.");
@@ -530,9 +525,7 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
                             <Button
                               size="icon-sm"
                               variant="ghost"
-                              onClick={() =>
-                                isClients ? startClientEdit(client!) : startProjectEdit(project!)
-                              }
+                              onClick={() => startProjectEdit(project!)}
                               aria-label={`Edit ${title}`}
                             >
                               <Pencil />
