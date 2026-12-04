@@ -177,8 +177,7 @@ export function ClientDetailWorkspace({
     }
     setPendingLogoPath(null);
     setClientProfileForm({ ...client });
-    if (client.logoPath?.startsWith("http")) setLogoUrl(client.logoPath);    else if (client.logoPath) {
-      const { data } = await supabase.storage.from("client-files").createSignedUrl(client.logoPath, 3600);
+    if (client.logoPath?.startsWith("http")) setLogoUrl(client.logoPath);    else if (client.logoPath) {      const { data } = await supabase.storage.from("client-files").createSignedUrl(client.logoPath, 3600);
       setLogoUrl(data?.signedUrl ?? "");
     } else setLogoUrl("");
     setEditingClientProfile(false);
@@ -357,8 +356,7 @@ export function ClientDetailWorkspace({
           deadline,
           deadlineDisplay: task.due_date
             ? new Date(`${task.due_date}T00:00:00`).toLocaleDateString("id-ID")
-            : "Tanpa deadline",          prioritas: priority,
-          prioritasBadge: priority === "urgent" || priority === "high"
+            : "Tanpa deadline",          prioritas: priority,          prioritasBadge: priority === "urgent" || priority === "high"
             ? "bg-rose-100 text-rose-700 border-rose-200"
             : "bg-slate-100 text-slate-700 border-slate-200",
           pic: task.assignee || "",
@@ -537,8 +535,7 @@ export function ClientDetailWorkspace({
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal menghapus sumber profil.");
     } finally { setBusy(false); }
-  };
-  const handleTimelineSubmit = async (e: FormEvent) => {
+  };  const handleTimelineSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!judul.trim()) {
       toast.error("Harap isi judul brief / task.");
@@ -717,8 +714,7 @@ export function ClientDetailWorkspace({
   const handleDeleteDocument = async (docId: string, filePath: string) => {
     if (!window.confirm("Hapus dokumen ini?")) return;
     try {
-      await supabase.storage.from("client-files").remove([filePath]);
-      const { error } = await supabase.from("client_documents").delete().eq("id", docId);
+      await supabase.storage.from("client-files").remove([filePath]);      const { error } = await supabase.from("client_documents").delete().eq("id", docId);
       if (error) throw error;
       await qc.invalidateQueries({ queryKey });
       toast.info("Dokumen berhasil dihapus.");
@@ -897,8 +893,7 @@ export function ClientDetailWorkspace({
                       </div>
                     )}
                   </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
+                  <div>                    <div className="flex flex-wrap items-center gap-2.5">
                       <h1 className="text-xl font-bold tracking-tight text-foreground">
                         {client.name}
                       </h1>
@@ -1077,8 +1072,7 @@ export function ClientDetailWorkspace({
                       <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground">
                           Username Instagram / Facebook / TikTok Klien:
-                        </label>
-                        <Input
+                        </label>                        <Input
                           type="text"
                           value={brandSourceSocial}
                           onChange={(e) => setBrandSourceSocial(e.target.value)}
@@ -1112,6 +1106,37 @@ export function ClientDetailWorkspace({
                         <Save className="size-4" />
                         {busy ? "Menyimpan..." : "Simpan Sumber Profil"}
                       </Button>
+                    </div>
+                    <div className="mt-6 border-t border-border pt-4">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold text-foreground">Sumber Profil Tersimpan</h3>
+                        <span className="text-xs text-muted-foreground">{dbData?.brandAssets?.length ?? 0} sumber</span>
+                      </div>
+                      {!dbData?.brandAssets?.length ? (
+                        <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada dokumen profil yang tersimpan.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {dbData.brandAssets.map((asset: DBRow) => {
+                            const kind = String(asset.notes ?? "").match(/source_kind=(brand_guideline|company_profile|brief_setup)/)?.[1] ?? "brand_guideline";
+                            const label = kind === "company_profile" ? "Company Profile" : kind === "brief_setup" ? "Brief Setup" : "Brand Guideline";
+                            return (
+                              <div key={asset.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <FileText className="size-4 shrink-0 text-primary" />
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-foreground">{asset.name}</p>
+                                    <p className="text-xs text-muted-foreground">{label} · {new Date(asset.created_at).toLocaleString("id-ID")}</p>
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1">
+                                  {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
+                                  <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1257,8 +1282,7 @@ export function ClientDetailWorkspace({
                         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">{value}</p>
                       </div>
                     ))}
-                  </div>
-                )}
+                  </div>                )}
               </section>
 
               <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
@@ -1437,8 +1461,7 @@ export function ClientDetailWorkspace({
                           id="brief-client-proyek"
                           type="text"
                           value={clientProyek}
-                          onChange={(e) => setClientProyek(e.target.value)}
-                          placeholder="Cth: PT. Maju Mundur Bersama · Spanduk Keberangkatan Umrah"
+                          onChange={(e) => setClientProyek(e.target.value)}                          placeholder="Cth: PT. Maju Mundur Bersama · Spanduk Keberangkatan Umrah"
                           className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-xs font-medium text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
@@ -1617,8 +1640,7 @@ export function ClientDetailWorkspace({
                       >
                         <div className="mb-2 flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-all group-hover:scale-105 group-hover:text-primary">
                           <Upload className="size-4" />
-                        </div>
-                        <h3 className="mb-0.5 text-xs font-semibold text-foreground">
+                        </div>                        <h3 className="mb-0.5 text-xs font-semibold text-foreground">
                           Pilih atau seret berkas ke sini
                         </h3>
                         <p className="text-xs text-muted-foreground">
@@ -1797,8 +1819,7 @@ export function ClientDetailWorkspace({
                     <Info className="size-4 text-primary" /> Integrasi /workboard &amp; Timeline
                   </h4>
                   <p className="text-xs leading-relaxed text-primary">
-                    Task yang diimpor dari <span className="font-semibold text-primary">/workboard</span>{" "}
-                    otomatis tersinkronisasi. Estimasi tenggat, penanggung jawab (assignee), dan deskripsi task
+                    Task yang diimpor dari <span className="font-semibold text-primary">/workboard</span>{" "}                    otomatis tersinkronisasi. Estimasi tenggat, penanggung jawab (assignee), dan deskripsi task
                     langsung dihubungkan tanpa perlu mengetik ulang.
                   </p>
                 </div>
@@ -1977,8 +1998,7 @@ export function ClientDetailWorkspace({
                   onDrop={(e) => {
                     e.preventDefault();
                     handleDocumentUpload(e.dataTransfer.files);
-                  }}
-                  className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-6 text-center transition-colors hover:border-border hover:bg-muted/50 cursor-pointer"
+                  }}                  className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-6 text-center transition-colors hover:border-border hover:bg-muted/50 cursor-pointer"
                 >
                   <div className="mb-3 flex size-10 items-center justify-center rounded-full border border-border bg-card text-primary shadow-soft transition-transform group-hover:scale-110">
                     <CloudUpload className="size-5" />
