@@ -106,7 +106,7 @@ export const aiClientProfileDraft = createServerFn({ method: "POST" })
   .validator((input: { clientId: string; mode?: ClientAiMode; text?: string }) => {
     const clientId = uuidOrNull(input?.clientId);
     if (!clientId) throw new Error("ID client tidak valid.");
-    const mode: ClientAiMode = input?.mode === "prompt" ? "prompt" : "prompt";
+    const mode: ClientAiMode = "prompt";
     return {
       clientId,
       mode,
