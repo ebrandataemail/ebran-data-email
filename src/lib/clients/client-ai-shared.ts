@@ -21,6 +21,13 @@ export type ClientProfile = {
   address: string;
   city: string;
   overview: string;
+  description: string;
+  companyProfile: string;
+  scopeOfWork: string;
+  internalNotes: string;
+  vaultNotes: string;
+  tags: string[];
+  servicePriority: "standard" | "priority" | "enterprise";
   painPoints: string[];
   agencyGoals: string[];
   toneOfVoice: string;
@@ -132,15 +139,20 @@ export function profileToBrandRow(profile: Partial<ClientProfile>) {
   if (profile.donts?.length) row["dont_rules"] = toBullets(profile.donts).slice(0, 3000);
   if (profile.importantNotes?.length)
     row["important_notes"] = toBullets(profile.importantNotes).slice(0, 3000);
+  if (profile.vaultNotes?.trim()) row["vault_notes"] = profile.vaultNotes.trim().slice(0, 3000);
+  if (profile.tags?.length) row["tags"] = profile.tags.map((tag) => tag.trim()).filter(Boolean).slice(0, 12);
+  if (profile.servicePriority) row["service_priority"] = profile.servicePriority;
   const primary = normalizeHex(profile.primaryColor);
   const secondary = normalizeHex(profile.secondaryColor);
   if (primary) row["primary_color"] = primary;
   if (secondary) row["secondary_color"] = secondary;
-  if (profile.fonts?.length)
-    row["tags"] = profile.fonts
+  if (profile.fonts?.length) {
+    const existingTags = Array.isArray(row["tags"]) ? (row["tags"] as string[]) : [];
+    row["tags"] = [...existingTags, ...profile.fonts
       .map((f) => f.trim())
       .filter(Boolean)
       .slice(0, 4)
-      .map((f) => `Font: ${f.slice(0, 60)}`);
+      .map((f) => `Font: ${f.slice(0, 60)}`)].slice(0, 16);
+  }
   return row;
 }
