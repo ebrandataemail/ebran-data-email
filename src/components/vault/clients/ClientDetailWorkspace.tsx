@@ -137,6 +137,8 @@ export function ClientDetailWorkspace({
   const [importingBrandSourceId, setImportingBrandSourceId] = useState<string | null>(null);
   const [aiDraftGenerated, setAiDraftGenerated] = useState(false);
   const [aiDraftSaved, setAiDraftSaved] = useState(false);
+  const [aiGenerationFailed, setAiGenerationFailed] = useState(false);
+  const [aiDraftSaveFailed, setAiDraftSaveFailed] = useState(false);
 
   useEffect(() => {
     setClientProfileForm({ ...client });
@@ -340,15 +342,19 @@ export function ClientDetailWorkspace({
   const allFilesOcrDone = fileAssets.every((asset) => workflowExtractions.some((row) => row.asset_id === asset.id && row.status === "completed"));
   const allPublicImportsDone = sourceImportAssets.every((asset) => asset.import_status === "completed");
   const allContentSourcesProcessed = pendingFileAssets.length === 0 && allPublicImportsDone;
-  const stageStatuses = [
-    workflowAssets.length || (dbData?.docs?.length ?? 0) ? "Selesai" : "Belum dimulai",
-    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allContentSourcesProcessed ? "Selesai" : "Perlu tindakan",
-    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
-    !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
-    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? "Perlu tindakan" : "Selesai",
-    aiDraftGenerated ? "Selesai" : "Belum dimulai",
-    aiDraftSaved ? "Selesai" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
-  ] as const;
+  const stageStatuses = query.isError
+    ? (["Gagal", "Gagal", "Gagal", "Gagal", "Gagal", "Gagal", "Gagal"] as const)
+    : query.isLoading
+      ? (["Sedang diproses", "Sedang diproses", "Sedang diproses", "Sedang diproses", "Sedang diproses", "Sedang diproses", "Sedang diproses"] as const)
+      : ([
+          workflowAssets.length || (dbData?.docs?.length ?? 0) ? "Selesai" : "Belum dimulai",
+          processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allContentSourcesProcessed ? "Selesai" : "Perlu tindakan",
+          processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
+          !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
+          allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? (processingSources ? "Sedang diproses" : "Perlu tindakan") : "Selesai",
+          aiDraftGenerated ? "Selesai" : aiGenerationFailed ? "Gagal" : generatingCompanyProfile ? "Sedang diproses" : "Belum dimulai",
+          aiDraftSaved ? "Selesai" : aiDraftSaveFailed ? "Gagal" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
+        ] as const);
   const workflowProgress = Math.round((stageStatuses.filter((status) => status === "Selesai").length / 7) * 100);
   const workflowSteps = [
     ["Upload sumber", "PDF/media, URL, social, atau custom prompt"],
@@ -483,6 +489,7 @@ export function ClientDetailWorkspace({
   const handleGenerateCompanyProfile = async () => {
     if (aiDraftGenerated && !aiDraftSaved && !window.confirm("Regenerate akan mengganti isi draft yang belum disimpan. Lanjutkan?")) return;
     setAiDraftSaved(false);
+    setAiGenerationFailed(false);
     setGeneratingCompanyProfile(true);
     try {
       const result = await generateCompanyProfile({
@@ -533,6 +540,7 @@ export function ClientDetailWorkspace({
       if (result.warnings.length) result.warnings.forEach((warning) => toast.warning(warning));
       toast.success("Draf AI untuk seluruh kolom profil dan brand profile berhasil dibuat. Periksa lalu simpan kedua bagian.");
     } catch (error) {
+      setAiGenerationFailed(true);
       toast.error(error instanceof Error ? error.message : "Gagal membuat seluruh profil dengan AI.");
     } finally {
       setGeneratingCompanyProfile(false);
@@ -574,6 +582,7 @@ export function ClientDetailWorkspace({
   };
 
   const handleSaveAiDraft = async () => {
+    setAiDraftSaveFailed(false);
     setBusy(true);
     try {
       await onSaveClient(clientProfileForm);
@@ -604,6 +613,7 @@ export function ClientDetailWorkspace({
       await qc.invalidateQueries({ queryKey: ["workspace", "projects-clients"] });
       toast.success("Profil client dan brand profile berhasil disimpan. Sumber OCR tetap tersimpan.");
     } catch (error) {
+      setAiDraftSaveFailed(true);
       toast.error(error instanceof Error ? error.message : "Gagal menyimpan draft AI.");
     } finally {
       setBusy(false);
@@ -632,6 +642,8 @@ export function ClientDetailWorkspace({
     setEditingBrandProfile(false);
     setAiDraftGenerated(false);
     setAiDraftSaved(false);
+    setAiGenerationFailed(false);
+    setAiDraftSaveFailed(false);
     toast.success("Draft AI dibuang. Profil tersimpan tetap aman.");
   };
 
