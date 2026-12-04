@@ -573,6 +573,92 @@ export type Database = {
           },
         ]
       }
+      client_source_extractions: {
+        Row: {
+          asset_id: string
+          client_id: string
+          created_at: string
+          error_message: string | null
+          extracted_text: string | null
+          file_name: string | null
+          id: string
+          mime_type: string | null
+          normalized_data: NonNullable<Json>
+          ocr_engine: string
+          ocr_provider: string
+          page_count: number | null
+          processed_at: string | null
+          processing_started_at: string | null
+          quality_report: NonNullable<Json>
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id: string
+          client_id: string
+          created_at?: string
+          error_message?: string | null
+          extracted_text?: string | null
+          file_name?: string | null
+          id?: string
+          mime_type?: string | null
+          normalized_data?: NonNullable<Json>
+          ocr_engine?: string
+          ocr_provider?: string
+          page_count?: number | null
+          processed_at?: string | null
+          processing_started_at?: string | null
+          quality_report?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          asset_id?: string
+          client_id?: string
+          created_at?: string
+          error_message?: string | null
+          extracted_text?: string | null
+          file_name?: string | null
+          id?: string
+          mime_type?: string | null
+          normalized_data?: NonNullable<Json>
+          ocr_engine?: string
+          ocr_provider?: string
+          page_count?: number | null
+          processed_at?: string | null
+          processing_started_at?: string | null
+          quality_report?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_source_extractions_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "client_brand_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_source_extractions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_source_extractions_owner_client_fk"
+            columns: ["user_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
       client_task_notes: {
         Row: {
           client_id: string
