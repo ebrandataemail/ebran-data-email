@@ -1022,6 +1022,7 @@ export function ClientDetailWorkspace({
 
                     {/* Content Section */}
                     {aiTab === "upload" && (
+                      <>
                       <div className="mb-4 space-y-2">
                         <label className="text-xs font-semibold text-foreground">Jenis dokumen</label>
                         <select value={brandSourceKind} onChange={(event) => setBrandSourceKind(event.target.value as typeof brandSourceKind)} className="h-10 w-full rounded-lg border border-input bg-card px-3 text-xs text-foreground sm:max-w-sm">
@@ -1050,7 +1051,13 @@ export function ClientDetailWorkspace({
                           className="hidden"
                           onChange={(e) => setBrandSourceFile(e.target.files?.[0] ?? null)}
                         />
+                        {brandSourceFile && (
+                          <p className="mt-2 text-xs font-medium text-primary">
+                            File dipilih: {brandSourceFile.name} · {(brandSourceFile.size / (1024 * 1024)).toFixed(2)} MB
+                          </p>
+                        )}
                       </div>
+                      </>
                     )}
 
                     {aiTab === "link" && (
@@ -1072,7 +1079,8 @@ export function ClientDetailWorkspace({
                       <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground">
                           Username Instagram / Facebook / TikTok Klien:
-                        </label>                        <Input
+                        </label>
+                        <Input
                           type="text"
                           value={brandSourceSocial}
                           onChange={(e) => setBrandSourceSocial(e.target.value)}
