@@ -438,12 +438,13 @@ export function ClientDetailWorkspace({
         data: {
           clientId: client.id,
           mode: "prompt",
-          text: "Susun draf Informasi Profil Perusahaan berdasarkan seluruh data client dan sumber Brand Guideline, Company Profile, serta Brief Setup yang sudah tersimpan. Isi hanya informasi yang didukung sumber. Jangan mengarang identitas, kontak, alamat, atau detail legal. Pertahankan nama client yang sudah ada.",
+          text: "Buat draf LENGKAP untuk seluruh kolom Brand Profile Tersimpan dan Informasi Profil Perusahaan berdasarkan semua data client, aktivitas kerja, website, serta sumber Brand Guideline, Company Profile, dan Brief Setup yang sudah tersimpan. Isi semua kolom yang dapat didukung fakta atau rekomendasi profesional. Jangan mengarang nama PIC, email, telepon, alamat, data legal, atau fakta perusahaan. Jangan mengubah status client dan jangan membuat logo baru. Prioritas layanan gunakan standard kecuali ada bukti kontrak/SLA prioritas atau enterprise. Pertahankan nama client yang sudah ada.",
         },
       });
       const profile = result.profile;
       setClientProfileForm((current) => ({
         ...current,
+        name: current.name || profile.name,
         legalName: profile.legalName || current.legalName,
         industry: profile.industry || current.industry,
         website: profile.website || current.website,
@@ -452,19 +453,34 @@ export function ClientDetailWorkspace({
         contactPhone: profile.contactPhone || current.contactPhone,
         address: profile.address || current.address,
         city: profile.city || current.city,
-        description: profile.overview || current.description,
-        companyProfile: profile.overview || current.companyProfile,
-        scopeOfWork: profile.agencyGoals?.length
-          ? profile.agencyGoals.map((item) => `• ${item}`).join("\n")
-          : current.scopeOfWork,
+        description: profile.description || profile.overview || current.description,
+        companyProfile: profile.companyProfile || current.companyProfile,
+        scopeOfWork: profile.scopeOfWork || (profile.agencyGoals?.length
+          ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n")
+          : current.scopeOfWork),
+        internalNotes: profile.internalNotes || current.internalNotes,
+      }));
+      setBrandProfileForm((current) => ({
+        ...current,
+        company_overview: profile.overview || current.company_overview,
+        tone_of_voice: profile.toneOfVoice || current.tone_of_voice,
+        pain_points: profile.painPoints?.length ? profile.painPoints.map((item) => `• ${item}`).join("\\n") : current.pain_points,
+        agency_goals: profile.agencyGoals?.length ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n") : current.agency_goals,
+        do_rules: profile.dos?.length ? profile.dos.map((item) => `• ${item}`).join("\\n") : current.do_rules,
+        dont_rules: profile.donts?.length ? profile.donts.map((item) => `• ${item}`).join("\\n") : current.dont_rules,
+        important_notes: profile.importantNotes?.length ? profile.importantNotes.map((item) => `• ${item}`).join("\\n") : current.important_notes,
+        vault_notes: profile.vaultNotes || current.vault_notes,
+        primary_color: profile.primaryColor || current.primary_color,
+        secondary_color: profile.secondaryColor || current.secondary_color,
+        tags: profile.tags?.length ? profile.tags.join(", ") : current.tags,
+        service_priority: profile.servicePriority || current.service_priority || "standard",
       }));
       setEditingClientProfile(true);
-      if (result.warnings.length) {
-        result.warnings.forEach((warning) => toast.warning(warning));
-      }
-      toast.success("Draf profil perusahaan berhasil dibuat. Periksa hasilnya, lalu klik Simpan Profil.");
+      setEditingBrandProfile(true);
+      if (result.warnings.length) result.warnings.forEach((warning) => toast.warning(warning));
+      toast.success("Draf AI untuk seluruh kolom profil dan brand profile berhasil dibuat. Periksa lalu simpan kedua bagian.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal membuat profil perusahaan dengan AI.");
+      toast.error(error instanceof Error ? error.message : "Gagal membuat seluruh profil dengan AI.");
     } finally {
       setGeneratingCompanyProfile(false);
     }
