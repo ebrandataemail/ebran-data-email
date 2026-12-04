@@ -80,7 +80,7 @@ export type WorkboardTask = {
 export function ClientDetailWorkspace({
   client,
   onBack,
-  onEdit,
+  onSaveClient,
 }: {
   client: ClientData & {
     id: string;
@@ -100,7 +100,7 @@ export function ClientDetailWorkspace({
     } | null;
   };
   onBack: () => void;
-  onEdit: () => void;
+  onSaveClient: (data: ClientData) => Promise<void>;
 }) {
   const qc = useQueryClient();
   const generateClientField = useServerFn(aiClientField);
@@ -125,6 +125,13 @@ export function ClientDetailWorkspace({
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [logoUrl, setLogoUrl] = useState("");
+  const [editingClientProfile, setEditingClientProfile] = useState(false);
+  const [clientProfileForm, setClientProfileForm] = useState<ClientData>({ ...client });
+  const [savingClientProfile, setSavingClientProfile] = useState(false);
+
+  useEffect(() => {
+    setClientProfileForm({ ...client });
+  }, [client]);
 
   // Profile AI Builder & Interactive State
   const [showAIPanel, setShowAIPanel] = useState(true);
@@ -885,6 +892,119 @@ export function ClientDetailWorkspace({
           {/* TAB CONTENT: PROFILE CLIENT */}
           {activeTab === "profile" && (
             <div className="space-y-5 animate-fade-in">
+              <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-foreground">Informasi Profil Perusahaan</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">Identitas, kontak, dan informasi kerja client</p>
+                  </div>
+                  {!editingClientProfile && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingClientProfile(true)}>
+                      Edit Profil
+                    </Button>
+                  )}
+                </div>
+                {editingClientProfile ? (
+                  <form
+                    className="space-y-4"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      setSavingClientProfile(true);
+                      try {
+                        await onSaveClient(clientProfileForm);
+                        setEditingClientProfile(false);
+                      } catch {
+                        // Keep the inline form open when saving fails.
+                      } finally {
+                        setSavingClientProfile(false);
+                      }
+                    }}
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {([
+                        ["name", "Nama Client", "text"],
+                        ["legalName", "Nama Legal Perusahaan", "text"],
+                        ["industry", "Industri", "text"],
+                        ["website", "Website", "url"],
+                        ["contactName", "Nama PIC", "text"],
+                        ["contactEmail", "Email PIC", "email"],
+                        ["contactPhone", "WhatsApp / Telepon", "text"],
+                        ["city", "Kota", "text"],
+                      ] as const).map(([key, label, type]) => (
+                        <label key={key} className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                          {label}
+                          <Input
+                            type={type}
+                            value={String(clientProfileForm[key] ?? "")}
+                            onChange={(event) => setClientProfileForm((current) => ({ ...current, [key]: event.target.value }))}
+                            required={key === "name"}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+                      Alamat Kantor
+                      <Textarea value={clientProfileForm.address ?? ""} onChange={(event) => setClientProfileForm((current) => ({ ...current, address: event.target.value }))} rows={2} />
+                    </label>
+                    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+                      Deskripsi Singkat
+                      <Textarea value={clientProfileForm.description ?? ""} onChange={(event) => setClientProfileForm((current) => ({ ...current, description: event.target.value }))} rows={3} />
+                    </label>
+                    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+                      Company Profile
+                      <Textarea value={clientProfileForm.companyProfile ?? ""} onChange={(event) => setClientProfileForm((current) => ({ ...current, companyProfile: event.target.value }))} rows={5} />
+                    </label>
+                    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+                      Scope of Work
+                      <Textarea value={clientProfileForm.scopeOfWork ?? ""} onChange={(event) => setClientProfileForm((current) => ({ ...current, scopeOfWork: event.target.value }))} rows={4} />
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                        Status Client
+                        <select value={clientProfileForm.clientStatus ?? "active"} onChange={(event) => setClientProfileForm((current) => ({ ...current, clientStatus: event.target.value }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
+                          <option value="prospect">Prospek</option>
+                          <option value="active">Aktif</option>
+                          <option value="on-hold">On Hold</option>
+                          <option value="completed">Selesai</option>
+                          <option value="inactive">Tidak Aktif</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                        Catatan Internal
+                        <Textarea value={clientProfileForm.internalNotes ?? ""} onChange={(event) => setClientProfileForm((current) => ({ ...current, internalNotes: event.target.value }))} rows={2} />
+                      </label>
+                    </div>
+                    <div className="flex justify-end gap-2 border-t border-border pt-3">
+                      <Button type="button" variant="outline" onClick={() => { setClientProfileForm({ ...client }); setEditingClientProfile(false); }} disabled={savingClientProfile}>Batal</Button>
+                      <Button type="submit" disabled={savingClientProfile}>{savingClientProfile ? "Menyimpan..." : "Simpan Profil"}</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {([
+                      ["Nama Client", client.name],
+                      ["Nama Legal", client.legalName],
+                      ["Industri", client.industry],
+                      ["Website", client.website],
+                      ["Nama PIC", client.contactName],
+                      ["Email PIC", client.contactEmail],
+                      ["Telepon", client.contactPhone],
+                      ["Kota", client.city],
+                      ["Alamat", client.address],
+                      ["Deskripsi", client.description],
+                      ["Company Profile", client.companyProfile],
+                      ["Scope of Work", client.scopeOfWork],
+                      ["Status", client.clientStatus],
+                    ] as const).filter(([, value]) => value).map(([label, value]) => (
+                      <div key={label} className="min-w-0 rounded-lg bg-muted/50 p-3">
+                        <h3 className="mb-1 text-xs font-bold text-muted-foreground">{label}</h3>
+                        <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-foreground">Brand Profile Tersimpan</h2>
