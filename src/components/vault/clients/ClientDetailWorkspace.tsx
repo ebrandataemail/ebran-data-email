@@ -25,6 +25,7 @@ import {
   FolderOpen,
   History,
   Inbox,
+  ImagePlus,
   Info,
   Instagram,
   Kanban,
@@ -128,10 +129,61 @@ export function ClientDetailWorkspace({
   const [editingClientProfile, setEditingClientProfile] = useState(false);
   const [clientProfileForm, setClientProfileForm] = useState<ClientData>({ ...client });
   const [savingClientProfile, setSavingClientProfile] = useState(false);
+  const [pendingLogoPath, setPendingLogoPath] = useState<string | null>(null);
 
   useEffect(() => {
     setClientProfileForm({ ...client });
   }, [client]);
+
+  const uploadClientLogo = async (file?: File) => {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error("Logo harus PNG/JPG/WebP dengan ukuran maksimal 5 MB.");
+      return;
+    }
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Sesi login tidak ditemukan.");
+      const safeName = file.name.replace(/[^\\w.-]/g, "-");
+      const path = auth.user.id + "/" + crypto.randomUUID() + "-" + safeName;
+      const { error } = await supabase.storage.from("client-files").upload(path, file, { contentType: file.type, upsert: false });
+      if (error) throw error;
+      const { data: signed, error: signedError } = await supabase.storage.from("client-files").createSignedUrl(path, 3600);
+      if (signedError) { await supabase.storage.from("client-files").remove([path]); throw signedError; }
+      if (pendingLogoPath) await supabase.storage.from("client-files").remove([pendingLogoPath]);
+      setPendingLogoPath(path);
+      setClientProfileForm((current) => ({ ...current, logoPath: path }));
+      setLogoUrl(signed.signedUrl);
+      toast.success("Logo berhasil diunggah. Simpan profil untuk menerapkan perubahan.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal mengunggah logo.");
+    }
+  };
+
+  const removeClientLogo = async () => {
+    if (pendingLogoPath) {
+      const { error } = await supabase.storage.from("client-files").remove([pendingLogoPath]);
+      if (error) { toast.error("Gagal membatalkan upload logo sementara."); return; }
+      setPendingLogoPath(null);
+    }
+    setClientProfileForm((current) => ({ ...current, logoPath: null }));
+    setLogoUrl("");
+  };
+
+  const cancelClientProfileEdit = async () => {
+    if (pendingLogoPath) {
+      const { error } = await supabase.storage.from("client-files").remove([pendingLogoPath]);
+      if (error) toast.error("Logo sementara belum berhasil dibersihkan dari penyimpanan.");
+    }
+    setPendingLogoPath(null);
+    setClientProfileForm({ ...client });
+    if (client.logoPath?.startsWith("http")) setLogoUrl(client.logoPath);
+    else if (client.logoPath) {
+      const { data } = await supabase.storage.from("client-files").createSignedUrl(client.logoPath, 3600);
+      setLogoUrl(data?.signedUrl ?? "");
+    } else setLogoUrl("");
+    setEditingClientProfile(false);
+  };
 
   // Profile AI Builder & Interactive State
   const [showAIPanel, setShowAIPanel] = useState(true);
@@ -912,6 +964,11 @@ export function ClientDetailWorkspace({
                       setSavingClientProfile(true);
                       try {
                         await onSaveClient(clientProfileForm);
+                        if (client.logoPath && client.logoPath !== clientProfileForm.logoPath && !client.logoPath.startsWith("http")) {
+                          const { error } = await supabase.storage.from("client-files").remove([client.logoPath]);
+                          if (error) toast.error("Profil tersimpan, tetapi logo lama belum berhasil dibersihkan.");
+                        }
+                        setPendingLogoPath(null);
                         setEditingClientProfile(false);
                       } catch {
                         // Keep the inline form open when saving fails.
@@ -920,6 +977,31 @@ export function ClientDetailWorkspace({
                       }
                     }}
                   >
+                    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted/30 p-4">
+                      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+                        {logoUrl ? (
+                          <img src={logoUrl} alt="Logo client" className="size-full object-contain" />
+                        ) : (
+                          <span className="text-lg font-semibold text-muted-foreground">{(clientProfileForm.name || client.name).slice(0, 2).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="text-sm font-semibold text-foreground">Foto Profil / Logo Client</p>
+                        <p className="text-xs text-muted-foreground">PNG, JPG, atau WebP. Maksimal 5 MB.</p>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted">
+                            <ImagePlus className="size-4" />
+                            {clientProfileForm.logoPath ? "Replace Logo" : "Upload Logo"}
+                            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={savingClientProfile} onChange={(event) => { void uploadClientLogo(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+                          </label>
+                          {clientProfileForm.logoPath && (
+                            <Button type="button" size="sm" variant="outline" onClick={() => void removeClientLogo()} disabled={savingClientProfile}>
+                              <Trash2 className="mr-1.5 size-3.5" /> Remove
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {([
                         ["name", "Nama Client", "text"],
@@ -975,7 +1057,7 @@ export function ClientDetailWorkspace({
                       </label>
                     </div>
                     <div className="flex justify-end gap-2 border-t border-border pt-3">
-                      <Button type="button" variant="outline" onClick={() => { setClientProfileForm({ ...client }); setEditingClientProfile(false); }} disabled={savingClientProfile}>Batal</Button>
+                      <Button type="button" variant="outline" onClick={() => void cancelClientProfileEdit()} disabled={savingClientProfile}>Batal</Button>
                       <Button type="submit" disabled={savingClientProfile}>{savingClientProfile ? "Menyimpan..." : "Simpan Profil"}</Button>
                     </div>
                   </form>
