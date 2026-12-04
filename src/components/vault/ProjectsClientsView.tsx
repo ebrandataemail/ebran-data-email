@@ -132,7 +132,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"kanban" | "grid">("kanban");
   const [open, setOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -148,7 +147,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
       void navigate({ to: "/clients/new" });
       return;
     }
-    setEditingClient(null);
     setEditingProject(null);
     setName("");
     setDescription("");
@@ -157,15 +155,6 @@ export function ProjectsClientsView({ mode }: { mode: "projects" | "clients" }) 
     setWebsite("");
     setClientId("none");
     setStatus("on-process");
-    setOpen(true);
-  };
-
-  const startClientEdit = (client: Client) => {
-    setEditingClient(client);
-    setEditingProject(null);
-    setName(client.name);
-    setDescription(client.description ?? "");
-    setWebsite(client.website ?? "");
     setOpen(true);
   };
 
