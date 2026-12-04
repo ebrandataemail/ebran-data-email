@@ -7,8 +7,9 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  LayoutGrid,
-  List,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   LoaderCircle,
   Mail,
   Pencil,
@@ -57,7 +58,6 @@ import { triggerAssetCommandPalette } from "@/lib/vault/palette-trigger";
 import { CopyButton } from "../primitives";
 import { errorMessage } from "../use-ai";
 import { AccountDialog } from "./AccountDialog";
-import { AccountVaultCard } from "./AccountVaultCard";
 import { ImportDialog } from "./ImportDialog";
 import {
   ACCOUNTS_KEY,
@@ -68,6 +68,8 @@ import {
 } from "./use-accounts";
 
 type Filter = "all" | VaultAccount["lovableStatus"] | "reused" | "weak" | "no_password";
+type SortKey = "createdAt" | "email" | "provider" | "note";
+type SortDirection = "asc" | "desc";
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "Semua akun" },
@@ -194,7 +196,8 @@ export function AccountsView() {
   const deleteFn = useServerFn(vaultDeleteAccount);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
+  const [sortKey, setSortKey] = useState<SortKey>("createdAt");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<{ open: boolean; account: VaultAccount | null }>({
     open: false,
@@ -204,7 +207,7 @@ export function AccountsView() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return accounts.filter(
+    const filtered = accounts.filter(
       (a) =>
         matchesFilter(a, filter) &&
         (!q ||
@@ -213,7 +216,38 @@ export function AccountsView() {
           (a.usageTag ?? "").toLowerCase().includes(q) ||
           a.projects.some((p) => p.name.toLowerCase().includes(q) || (p.url ?? "").includes(q))),
     );
-  }, [accounts, query, filter]);
+    return [...filtered].sort((a, b) => {
+      let comparison = 0;
+      if (sortKey === "createdAt") {
+        comparison = (Date.parse(a.createdAt ?? "") || 0) - (Date.parse(b.createdAt ?? "") || 0);
+      } else if (sortKey === "email") {
+        comparison = a.email.localeCompare(b.email, "id", { sensitivity: "base" });
+      } else if (sortKey === "provider") {
+        comparison = a.provider.localeCompare(b.provider, "id", { sensitivity: "base" });
+      } else {
+        comparison = (a.note ?? "").localeCompare(b.note ?? "", "id", { sensitivity: "base" });
+      }
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+  }, [accounts, query, filter, sortKey, sortDirection]);
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDirection((direction) => (direction === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDirection(key === "createdAt" ? "desc" : "asc");
+    }
+  };
+
+  const sortButton = (key: SortKey, label: string) => (
+    <button type="button" onClick={() => toggleSort(key)}
+      className="inline-flex items-center gap-1.5 font-medium hover:text-foreground"
+      aria-label={`Urutkan ${label}`} aria-pressed={sortKey === key}>
+      {label}
+      {sortKey !== key ? <ArrowUpDown className="size-3.5 opacity-50" /> :
+        sortDirection === "asc" ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
+    </button>
+  );
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -293,40 +327,25 @@ export function AccountsView() {
                 </SelectContent>
               </Select>
 
-              {/* View Switcher: Card (Vault Style) vs Table */}
-              <div className="flex items-center rounded-lg border border-border bg-card p-0.5 shadow-soft">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("card")}
-                  aria-pressed={viewMode === "card"}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                    viewMode === "card"
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                  title="Tampilan Kartu Vault"
-                >
-                  <LayoutGrid className="size-3.5" />
-                  <span className="hidden sm:inline">Kartu</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  aria-pressed={viewMode === "table"}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                    viewMode === "table"
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                  title="Tampilan Tabel"
-                >
-                  <List className="size-3.5" />
-                  <span className="hidden sm:inline">Tabel</span>
-                </button>
-              </div>
-
+              <Select value={`${sortKey}:${sortDirection}`} onValueChange={(value) => {
+                const [key, direction] = value.split(":") as [SortKey, SortDirection];
+                setSortKey(key);
+                setSortDirection(direction);
+              }}>
+                <SelectTrigger className="w-full bg-card sm:w-52" aria-label="Urutkan daftar akun">
+                  <SelectValue placeholder="Urutkan" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="createdAt:desc">Created At · Terbaru</SelectItem>
+                  <SelectItem value="createdAt:asc">Created At · Terlama</SelectItem>
+                  <SelectItem value="email:asc">Email · A–Z</SelectItem>
+                  <SelectItem value="email:desc">Email · Z–A</SelectItem>
+                  <SelectItem value="provider:asc">Provider · A–Z</SelectItem>
+                  <SelectItem value="provider:desc">Provider · Z–A</SelectItem>
+                  <SelectItem value="note:asc">Catatan · A–Z</SelectItem>
+                  <SelectItem value="note:desc">Catatan · Z–A</SelectItem>
+                </SelectContent>
+              </Select>
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                 {visible.length} / {accounts.length} akun
               </span>
@@ -374,57 +393,16 @@ export function AccountsView() {
                   Impor CSV
                 </Button>
               </div>
-            ) : viewMode === "card" ? (
-              /* Daftar kartu: tiap AccountVaultCard adalah satu-satunya L1, langsung di atas canvas */
-              <div className="space-y-3">
-                {visible.map((a) => (
-                  <AccountVaultCard
-                    key={a.id}
-                    account={a}
-                    onDelete={() => setDeleting(a)}
-                    passwordCell={<PasswordCell account={a} />}
-                    riskBadges={<RiskBadges a={a} />}
-                  />
-                ))}
-                {visible.length === 0 && (
-                  <div
-                    className={cn(
-                      stateCard,
-                      "flex flex-col items-center justify-center border-dashed py-12 text-center shadow-none",
-                    )}
-                  >
-                    <Mail className="mb-2 size-8 text-muted-foreground/30" />
-                    <p className="text-sm font-semibold text-foreground">
-                      Tidak ada akun yang cocok
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Coba sesuaikan kata kunci pencarian atau filter status.
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setQuery("");
-                        setFilter("all");
-                      }}
-                      className="mt-3 text-xs"
-                    >
-                      Reset Filter
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* Mode tabel: satu-satunya mode yang butuh pembungkus card */
+            ) : (\n              /* Daftar akun ditampilkan dalam tabel dengan header sortable. */
               <div className={cn(stateCard, "overflow-hidden")}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-5">Email</TableHead>
+                      <TableHead className="pl-5">{sortButton("email", "Email")}</TableHead>
                       <TableHead>Password</TableHead>
                       <TableHead>Proyek Lovable</TableHead>
-                      <TableHead>Catatan</TableHead>
-                      <TableHead className="whitespace-nowrap">Created At</TableHead>
+                      <TableHead>{sortButton("note", "Catatan")}</TableHead>
+                      <TableHead className="whitespace-nowrap">{sortButton("createdAt", "Created At")}</TableHead>
                       <TableHead className="w-24 pr-5 text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
