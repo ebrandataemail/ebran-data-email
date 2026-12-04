@@ -447,6 +447,7 @@ export function ClientDetailWorkspace({
         legalName: profile.legalName || current.legalName,
         industry: profile.industry || current.industry,
         website: profile.website || current.website,
+        contactName: profile.contactName || current.contactName,
         contactEmail: profile.contactEmail || current.contactEmail,
         contactPhone: profile.contactPhone || current.contactPhone,
         address: profile.address || current.address,
