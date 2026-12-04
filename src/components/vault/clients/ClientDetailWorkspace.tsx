@@ -963,10 +963,10 @@ export function ClientDetailWorkspace({
                     </div>
                     <div>
                       <h2 className="mb-1 text-sm font-bold leading-none text-foreground">
-                        Sumber Data Profil
+                        Upload Brand Guideline / Company Profile / Brief Setup
                       </h2>
                       <p className="text-xs text-muted-foreground">
-                        Simpan sumber brand dan brief ke database. Tidak ada pemanggilan AI eksternal atau token Lovable.
+                        File disimpan privat di Supabase Storage, metadata tersinkron ke database, dan sumber dapat digunakan backend AI.
                       </p>
                     </div>
                   </div>
