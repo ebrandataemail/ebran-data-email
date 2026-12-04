@@ -68,7 +68,7 @@ import {
 } from "./use-accounts";
 
 type Filter = "all" | VaultAccount["lovableStatus"] | "reused" | "weak" | "no_password";
-type SortKey = "createdAt" | "email" | "provider" | "note";
+type SortKey = "createdAt" | "email";
 type SortDirection = "asc" | "desc";
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -165,28 +165,6 @@ function PasswordCell({ account }: { account: VaultAccount }) {
   );
 }
 
-function RiskBadges({ a }: { a: VaultAccount }) {
-  const items: string[] = [];
-  if (a.passwordReusedBy > 0) items.push(`Dipakai ${a.passwordReusedBy + 1} akun`);
-  if (a.passwordCommonPattern) items.push("Pola Nama+tahun");
-  else if (a.passwordMatchesEmail) items.push("Mirip email");
-  if (a.hasAltPassword) items.push("Ada password alt");
-  if (!items.length) return null;
-  return (
-    <div className="mt-1 flex flex-wrap gap-1">
-      {items.map((t) => (
-        <Badge
-          key={t}
-          variant={t.startsWith("Dipakai") ? "danger" : "muted"}
-          className="px-1.5 py-0 text-[10px]"
-        >
-          {t}
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
 /** L1 — pembungkus untuk state kosong / loading / error / tabel (satu card, bukan card bersarang). */
 const stateCard = "rounded-xl border border-border bg-card shadow-soft";
 
@@ -222,10 +200,8 @@ export function AccountsView() {
         comparison = (Date.parse(a.createdAt ?? "") || 0) - (Date.parse(b.createdAt ?? "") || 0);
       } else if (sortKey === "email") {
         comparison = a.email.localeCompare(b.email, "id", { sensitivity: "base" });
-      } else if (sortKey === "provider") {
-        comparison = a.provider.localeCompare(b.provider, "id", { sensitivity: "base" });
       } else {
-        comparison = (a.note ?? "").localeCompare(b.note ?? "", "id", { sensitivity: "base" });
+        comparison = a.email.localeCompare(b.email, "id", { sensitivity: "base" });
       }
       return sortDirection === "asc" ? comparison : -comparison;
     });
@@ -340,10 +316,6 @@ export function AccountsView() {
                   <SelectItem value="createdAt:asc">Created At · Terlama</SelectItem>
                   <SelectItem value="email:asc">Email · A–Z</SelectItem>
                   <SelectItem value="email:desc">Email · Z–A</SelectItem>
-                  <SelectItem value="provider:asc">Provider · A–Z</SelectItem>
-                  <SelectItem value="provider:desc">Provider · Z–A</SelectItem>
-                  <SelectItem value="note:asc">Catatan · A–Z</SelectItem>
-                  <SelectItem value="note:desc">Catatan · Z–A</SelectItem>
                 </SelectContent>
               </Select>
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
@@ -400,10 +372,8 @@ export function AccountsView() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="pl-5">{sortButton("email", "Email")}</TableHead>
-                      <TableHead>{sortButton("provider", "Provider")}</TableHead>
                       <TableHead>Password</TableHead>
                       <TableHead>Proyek Lovable</TableHead>
-                      <TableHead>{sortButton("note", "Catatan")}</TableHead>
                       <TableHead className="whitespace-nowrap">{sortButton("createdAt", "Created At")}</TableHead>
                       <TableHead className="w-24 pr-5 text-right">Aksi</TableHead>
                     </TableRow>
@@ -430,10 +400,8 @@ export function AccountsView() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs capitalize text-muted-foreground">{a.provider}</TableCell>
                         <TableCell>
                           <PasswordCell account={a} />
-                          <RiskBadges a={a} />
                         </TableCell>
                         <TableCell>
                           {a.projects.length === 0 ? (
@@ -459,9 +427,6 @@ export function AccountsView() {
                               ))}
                             </ul>
                           )}
-                        </TableCell>
-                        <TableCell className="max-w-[220px] text-xs text-muted-foreground">
-                          {a.note ?? "—"}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                           {a.createdAt
@@ -509,7 +474,7 @@ export function AccountsView() {
                     {visible.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={7}
+                          colSpan={5}
                           className="py-10 text-center text-sm text-muted-foreground"
                         >
                           Tidak ada akun yang cocok.
