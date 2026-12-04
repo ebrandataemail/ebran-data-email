@@ -393,7 +393,8 @@ export function AccountsView() {
                   Impor CSV
                 </Button>
               </div>
-            ) : (\n              /* Daftar akun ditampilkan dalam tabel dengan header sortable. */
+            ) : (
+              /* Daftar akun ditampilkan dalam tabel dengan header sortable. */
               <div className={cn(stateCard, "overflow-hidden")}>
                 <Table>
                   <TableHeader>
