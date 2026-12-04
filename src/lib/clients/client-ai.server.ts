@@ -289,7 +289,7 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       .eq("client_id", clientId)
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(10),
   ]);
 
   const b = brand.data;
@@ -337,7 +337,9 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       value: source.value ? redactSecrets(source.value).slice(0, 2000) : null,
       hasFile: Boolean(source.file_path),
       importStatus: source.import_status ?? "not_started",
-      importedContent: source.import_status === "completed" ? source.imported_content ?? null : null,
+      importedContent: source.import_status === "completed" && source.imported_content
+        ? { ...source.imported_content, text: String(source.imported_content.text ?? "").slice(0, 8000) }
+        : null,
       importedAt: source.imported_at ?? null,
       importError: source.import_error ?? null,
       createdAt: source.created_at,
