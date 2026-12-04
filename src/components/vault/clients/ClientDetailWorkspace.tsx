@@ -454,7 +454,7 @@ export function ClientDetailWorkspace({
         description: profile.overview || current.description,
         companyProfile: profile.overview || current.companyProfile,
         scopeOfWork: profile.agencyGoals?.length
-          ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n")
+          ? profile.agencyGoals.map((item) => `• ${item}`).join("\n")
           : current.scopeOfWork,
       }));
       setEditingClientProfile(true);
