@@ -87,8 +87,8 @@ export const aiClientProfile = createServerFn({ method: "POST" })
       if (data.clientId && !brief) throw new Error("Client tidak ditemukan.");
       const saved = data.clientId
         ? await loadClientSourceFiles(context.supabase, context.userId, data.clientId)
-        : { files: [], warnings: [] };
-      const result = await buildClientProfile({ ...data, brief, savedFiles: saved.files });
+        : { files: [], ocrSources: [], warnings: [] };
+      const result = await buildClientProfile({ ...data, brief, savedFiles: saved.files, savedOcrSources: saved.ocrSources });
       result.warnings.push(...saved.warnings);
       if (data.clientId) {
         await saveClientProfile(context.supabase, context.userId, data.clientId, result.profile, true);
@@ -125,6 +125,7 @@ export const aiClientProfileDraft = createServerFn({ method: "POST" })
         file: null,
         brief,
         savedFiles: saved.files,
+        savedOcrSources: saved.ocrSources,
       });
       return { ...result, warnings: [...result.warnings, ...saved.warnings] };
     }),
