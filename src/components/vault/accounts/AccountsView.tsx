@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   ArrowUpDown,
   LoaderCircle,
@@ -31,7 +32,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -249,12 +249,12 @@ export function AccountsView() {
         <header className="z-20 border-b border-border bg-background/90 backdrop-blur-md sm:sticky sm:top-0">
           <div className="flex flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">Accounts</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">{detailAccount ? "Detail Akun" : "Accounts"}</h1>
               <p className="text-sm text-muted-foreground">
                 Pusat akun email, sosial media, developer tools, dan aset digital lainnya.
               </p>
             </div>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:flex">
+            {!detailAccount && <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:flex">
               <Button
                 variant="outline"
                 onClick={triggerAssetCommandPalette}
@@ -275,10 +275,29 @@ export function AccountsView() {
                 <Plus />
                 Tambah akun
               </Button>
-            </div>
+            </div>}
           </div>
         </header>
 
+        {detailAccount ? (
+          <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 pb-16 sm:px-8">
+            <Button variant="outline" onClick={() => setDetailAccount(null)} className="gap-2">
+              <ArrowLeft className="size-4" />
+              Kembali ke Daftar Akun
+            </Button>
+            <AccountVaultCard
+              key={detailAccount.id}
+              account={detailAccount}
+              onDelete={() => {
+                setDeleting(detailAccount);
+                setDetailAccount(null);
+              }}
+              passwordCell={<PasswordCell account={detailAccount} />}
+              riskBadges={null}
+              defaultExpanded
+            />
+          </div>
+        ) : (
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 pb-16 sm:px-8">
           {/* Tidak ada pembungkus card di sini: toolbar datar di atas canvas, card akun langsung di bawahnya. */}
           <section className="space-y-4">
@@ -499,33 +518,9 @@ export function AccountsView() {
             )}
           </section>
         </div>
+        )}
       </main>
 
-      <Dialog open={!!detailAccount} onOpenChange={(open) => !open && setDetailAccount(null)}>
-        <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto p-0">
-          <DialogHeader className="px-5 pt-5 sm:px-6">
-            <DialogTitle>Detail Akun</DialogTitle>
-            <DialogDescription>
-              Informasi lengkap, keamanan, catatan, inbox, akun digital, dan lampiran akun.
-            </DialogDescription>
-          </DialogHeader>
-          {detailAccount && (
-            <div className="px-4 pb-5 sm:px-6">
-              <AccountVaultCard
-                key={detailAccount.id}
-                account={detailAccount}
-                onDelete={() => {
-                  setDeleting(detailAccount);
-                  setDetailAccount(null);
-                }}
-                passwordCell={<PasswordCell account={detailAccount} />}
-                riskBadges={null}
-                defaultExpanded
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
       <AccountDialog
         open={editing.open}
