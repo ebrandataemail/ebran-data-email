@@ -8,6 +8,7 @@ import {
   generateClientCard,
   generateClientField,
   loadClientBrief,
+  loadClientSourceFiles,
   saveClientProfile,
 } from "./client-ai.server";
 
@@ -84,7 +85,11 @@ export const aiClientProfile = createServerFn({ method: "POST" })
         ? await loadClientBrief(context.supabase, context.userId, data.clientId)
         : null;
       if (data.clientId && !brief) throw new Error("Client tidak ditemukan.");
-      const result = await buildClientProfile({ ...data, brief });
+      const saved = data.clientId
+        ? await loadClientSourceFiles(context.supabase, context.userId, data.clientId)
+        : { files: [], warnings: [] };
+      const result = await buildClientProfile({ ...data, brief, savedFiles: saved.files });
+      result.warnings.push(...saved.warnings);
       if (data.clientId) {
         await saveClientProfile(context.supabase, context.userId, data.clientId, result.profile, true);
       }
