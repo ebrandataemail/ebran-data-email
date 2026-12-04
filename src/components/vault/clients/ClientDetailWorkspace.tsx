@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClientData } from "./ClientDialog";
-import { aiClientField } from "@/lib/clients/client-ai.functions";
+import { aiClientField, aiClientProfileDraft } from "@/lib/clients/client-ai.functions";
 import type { ClientAiField } from "@/lib/clients/client-ai-shared";
 
 type DBRow = Record<string, any>;
@@ -105,6 +105,7 @@ export function ClientDetailWorkspace({
 }) {
   const qc = useQueryClient();
   const generateClientField = useServerFn(aiClientField);
+  const generateCompanyProfile = useServerFn(aiClientProfileDraft);
   const [activeTab, setActiveTab] = useState<"profile" | "timeline" | "assets" | "documents">(
     "profile",
   );
@@ -129,6 +130,7 @@ export function ClientDetailWorkspace({
   const [editingClientProfile, setEditingClientProfile] = useState(false);
   const [clientProfileForm, setClientProfileForm] = useState<ClientData>({ ...client });
   const [savingClientProfile, setSavingClientProfile] = useState(false);
+  const [generatingCompanyProfile, setGeneratingCompanyProfile] = useState(false);
   const [pendingLogoPath, setPendingLogoPath] = useState<string | null>(null);
 
   useEffect(() => {
@@ -427,6 +429,44 @@ export function ClientDetailWorkspace({
 
   const removeAttachedFile = (index: number) => {
     setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleGenerateCompanyProfile = async () => {
+    setGeneratingCompanyProfile(true);
+    try {
+      const result = await generateCompanyProfile({
+        data: {
+          clientId: client.id,
+          mode: "prompt",
+          text: "Susun draf Informasi Profil Perusahaan berdasarkan seluruh data client dan sumber Brand Guideline, Company Profile, serta Brief Setup yang sudah tersimpan. Isi hanya informasi yang didukung sumber. Jangan mengarang identitas, kontak, alamat, atau detail legal. Pertahankan nama client yang sudah ada.",
+        },
+      });
+      const profile = result.profile;
+      setClientProfileForm((current) => ({
+        ...current,
+        legalName: profile.legalName || current.legalName,
+        industry: profile.industry || current.industry,
+        website: profile.website || current.website,
+        contactEmail: profile.contactEmail || current.contactEmail,
+        contactPhone: profile.contactPhone || current.contactPhone,
+        address: profile.address || current.address,
+        city: profile.city || current.city,
+        description: profile.overview || current.description,
+        companyProfile: profile.overview || current.companyProfile,
+        scopeOfWork: profile.agencyGoals?.length
+          ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n")
+          : current.scopeOfWork,
+      }));
+      setEditingClientProfile(true);
+      if (result.warnings.length) {
+        result.warnings.forEach((warning) => toast.warning(warning));
+      }
+      toast.success("Draf profil perusahaan berhasil dibuat. Periksa hasilnya, lalu klik Simpan Profil.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal membuat profil perusahaan dengan AI.");
+    } finally {
+      setGeneratingCompanyProfile(false);
+    }
   };
 
   const handleGenerateBrandField = async (field: ClientAiField) => {
@@ -1157,11 +1197,17 @@ export function ClientDetailWorkspace({
                     <h2 className="text-sm font-bold text-foreground">Informasi Profil Perusahaan</h2>
                     <p className="mt-1 text-xs text-muted-foreground">Identitas, kontak, dan informasi kerja client</p>
                   </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => void handleGenerateCompanyProfile()} disabled={generatingCompanyProfile || savingClientProfile}>
+                      <Sparkles className="mr-1.5 size-4" />
+                      {generatingCompanyProfile ? "Membuat Draf..." : "Buat Otomatis dengan AI"}
+                    </Button>
                   {!editingClientProfile && (
                     <Button type="button" variant="outline" size="sm" onClick={() => setEditingClientProfile(true)}>
                       Edit Profil
                     </Button>
                   )}
+                  </div>
                 </div>
                 {editingClientProfile ? (
                   <form
