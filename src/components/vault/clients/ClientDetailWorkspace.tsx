@@ -126,6 +126,7 @@ export function ClientDetailWorkspace({
   const [konfirmasi, setKonfirmasi] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ocrProcessingAssetId, setOcrProcessingAssetId] = useState<string | null>(null);
   const [logoUrl, setLogoUrl] = useState("");
   const [editingClientProfile, setEditingClientProfile] = useState(false);
   const [clientProfileForm, setClientProfileForm] = useState<ClientData>({ ...client });
@@ -576,6 +577,24 @@ export function ClientDetailWorkspace({
       if (uploadedPath) await supabase.storage.from("client-files").remove([uploadedPath]);
       toast.error(error instanceof Error ? error.message : "Gagal menyimpan sumber profil.");
     } finally { setBusy(false); }
+  };
+  const handleProcessBrandSourceOcr = async (asset: DBRow) => {
+    if (!asset.file_path) return;
+    setOcrProcessingAssetId(String(asset.id));
+    try {
+      const { data, error } = await supabase.functions.invoke("client-source-ocr", {
+        body: { assetId: asset.id },
+      });
+      if (error) throw new Error(error.message || "Gagal menghubungi layanan OCR.");
+      if (!data?.success) throw new Error(data?.error || "OCR gagal memproses dokumen.");
+      await qc.invalidateQueries({ queryKey });
+      const missing = Array.isArray(data.qualityReport?.missing_fields) ? data.qualityReport.missing_fields.length : 0;
+      toast.success(`OCR selesai: ${data.pageCount ?? 0} halaman diproses. ${missing} kelompok informasi perlu dilengkapi atau diverifikasi.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memproses sumber dengan OCR.space.");
+    } finally {
+      setOcrProcessingAssetId(null);
+    }
   };
   const handleDeleteBrandSource = async (asset: DBRow) => {
     if (!window.confirm(`Hapus sumber ${asset.name} dari profil client?`)) return;
@@ -1195,6 +1214,7 @@ export function ClientDetailWorkspace({
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1">
                                   {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
+                                  {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void handleProcessBrandSourceOcr(asset)} disabled={ocrProcessingAssetId === String(asset.id)}><Sparkles className="mr-1 size-3.5" />{ocrProcessingAssetId === String(asset.id) ? "Memproses..." : "Proses OCR"}</Button>}
                                   <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
                                 </div>
                               </div>
