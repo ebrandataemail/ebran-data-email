@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClientData } from "./ClientDialog";
-import { aiClientField, aiClientProfileDraft } from "@/lib/clients/client-ai.functions";
+import { aiClientField, aiClientProfileDraft, aiImportBrandSource } from "@/lib/clients/client-ai.functions";
 import type { ClientAiField } from "@/lib/clients/client-ai-shared";
 
 type DBRow = Record<string, any>;
@@ -106,6 +106,7 @@ export function ClientDetailWorkspace({
   const qc = useQueryClient();
   const generateClientField = useServerFn(aiClientField);
   const generateCompanyProfile = useServerFn(aiClientProfileDraft);
+  const importBrandSource = useServerFn(aiImportBrandSource);
   const [activeTab, setActiveTab] = useState<"profile" | "timeline" | "assets" | "documents">(
     "profile",
   );
@@ -133,6 +134,9 @@ export function ClientDetailWorkspace({
   const [savingClientProfile, setSavingClientProfile] = useState(false);
   const [generatingCompanyProfile, setGeneratingCompanyProfile] = useState(false);
   const [pendingLogoPath, setPendingLogoPath] = useState<string | null>(null);
+  const [importingBrandSourceId, setImportingBrandSourceId] = useState<string | null>(null);
+  const [aiDraftGenerated, setAiDraftGenerated] = useState(false);
+  const [aiDraftSaved, setAiDraftSaved] = useState(false);
 
   useEffect(() => {
     setClientProfileForm({ ...client });
@@ -314,6 +318,43 @@ export function ClientDetailWorkspace({
   }, [client.id, qc, queryKey]);
 
   const dbData = query.data;
+  const workflowExtractions: DBRow[] = dbData?.extractions ?? [];
+  const workflowAssets: DBRow[] = dbData?.brandAssets ?? [];
+  const getExtractionGroups = (extraction: DBRow) => {
+    const missing = Array.isArray(extraction.quality_report?.missing_fields) ? extraction.quality_report.missing_fields : [];
+    const normalized = extraction.normalized_data && typeof extraction.normalized_data === "object"
+      ? Object.keys(extraction.normalized_data).filter((key) => !["lines", "text_length"].includes(key))
+      : [];
+    const keys = missing.length ? missing : normalized;
+    return keys.map((key: unknown) => String(key));
+  };
+  const allVerificationGroups = workflowExtractions.flatMap((extraction) => getExtractionGroups(extraction).map((key) => ({ extraction, key })));
+  const allGroupsVerified = allVerificationGroups.length > 0 && allVerificationGroups.every(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key));
+  const completedExtractions = workflowExtractions.filter((row) => row.status === "completed");
+  const sourceImportAssets = workflowAssets.filter((asset) => asset.name === "Website / Brand URL" || asset.name === "Social Media Profile");
+  const pendingFileAssets = workflowAssets.filter((asset) => asset.file_path && !workflowExtractions.some((row) => row.asset_id === asset.id && ["completed", "failed", "processing"].includes(row.status)));
+  const processingSources = workflowExtractions.some((row) => row.status === "processing") || sourceImportAssets.some((asset) => asset.import_status === "processing");
+  const failedSources = workflowExtractions.some((row) => row.status === "failed") || sourceImportAssets.some((asset) => asset.import_status === "failed");
+  const allContentSourcesProcessed = pendingFileAssets.length === 0 && sourceImportAssets.every((asset) => asset.import_status === "completed");
+  const stageStatuses = [
+    workflowAssets.length ? "Selesai" : "Belum dimulai",
+    processingSources ? "Sedang diproses" : failedSources ? "Gagal" : allContentSourcesProcessed ? "Selesai" : workflowAssets.length ? "Perlu tindakan" : "Belum dimulai",
+    completedExtractions.length || sourceImportAssets.some((asset) => asset.import_status === "completed") ? "Selesai" : processingSources ? "Sedang diproses" : workflowAssets.some((asset) => asset.file_path || sourceImportAssets.includes(asset)) ? "Perlu tindakan" : "Belum dimulai",
+    completedExtractions.length ? (completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : "Perlu tindakan") : "Selesai",
+    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : "Selesai",
+    aiDraftGenerated ? "Selesai" : "Belum dimulai",
+    aiDraftSaved ? "Selesai" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
+  ] as const;
+  const workflowProgress = Math.round((stageStatuses.filter((status) => status === "Selesai").length / 7) * 100);
+  const workflowSteps = [
+    ["Upload sumber", "PDF/media, URL, social, atau custom prompt"],
+    ["Crawl & OCR", "Impor halaman publik dan ekstraksi dokumen"],
+    ["Parsing & normalisasi", "Merapikan data hasil ekstraksi"],
+    ["Review hasil", "Periksa hasil normalisasi dengan sumber asli"],
+    ["Verifikasi informasi", `${allVerificationGroups.filter(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key)).length}/${allVerificationGroups.length} kelompok diverifikasi`],
+    ["AI Generate", "Gabungkan data client, OCR, impor publik, prompt, dan dokumen"],
+    ["Finalisasi profil", "Edit, simpan, atau buang draft AI"],
+  ] as const;
 
   useEffect(() => {
     const profile = dbData?.brandProfile ?? {};
@@ -436,6 +477,8 @@ export function ClientDetailWorkspace({
   };
 
   const handleGenerateCompanyProfile = async () => {
+    if (aiDraftGenerated && !aiDraftSaved && !window.confirm("Regenerate akan mengganti isi draft yang belum disimpan. Lanjutkan?")) return;
+    setAiDraftSaved(false);
     setGeneratingCompanyProfile(true);
     try {
       const result = await generateCompanyProfile({
@@ -481,6 +524,8 @@ export function ClientDetailWorkspace({
       }));
       setEditingClientProfile(true);
       setEditingBrandProfile(true);
+      setAiDraftGenerated(true);
+      setAiDraftSaved(false);
       if (result.warnings.length) result.warnings.forEach((warning) => toast.warning(warning));
       toast.success("Draf AI untuk seluruh kolom profil dan brand profile berhasil dibuat. Periksa lalu simpan kedua bagian.");
     } catch (error) {
@@ -488,6 +533,102 @@ export function ClientDetailWorkspace({
     } finally {
       setGeneratingCompanyProfile(false);
     }
+  };
+
+  const handleImportBrandSource = async (asset: DBRow) => {
+    setImportingBrandSourceId(String(asset.id));
+    try {
+      const result = await importBrandSource({ data: { clientId: client.id, assetId: String(asset.id) } });
+      if (!result.success) throw new Error("Sumber belum berhasil diimpor.");
+      await qc.invalidateQueries({ queryKey });
+      toast.success(`Konten publik berhasil diimpor dari ${asset.name}.`);
+    } catch (error) {
+      await qc.invalidateQueries({ queryKey });
+      toast.error(error instanceof Error ? error.message : "Gagal mengimpor URL/social.");
+    } finally {
+      setImportingBrandSourceId(null);
+    }
+  };
+
+  const handleMarkExtractionReviewed = async (extraction: DBRow) => {
+    const { error } = await (supabase.from("client_source_extractions" as any) as any)
+      .update({ reviewed_at: new Date().toISOString() })
+      .eq("id", extraction.id).eq("client_id", client.id);
+    if (error) { toast.error("Status peninjauan OCR gagal disimpan."); return; }
+    await qc.invalidateQueries({ queryKey });
+    toast.success("Hasil normalisasi OCR ditandai sudah ditinjau.");
+  };
+
+  const handleToggleVerifiedGroup = async (extraction: DBRow, groupKey: string, checked: boolean) => {
+    const current = Array.isArray(extraction.verified_groups) ? extraction.verified_groups.map(String) : [];
+    const next = checked ? [...new Set([...current, groupKey])] : current.filter((key) => key !== groupKey);
+    const { error } = await (supabase.from("client_source_extractions" as any) as any)
+      .update({ verified_groups: next })
+      .eq("id", extraction.id).eq("client_id", client.id);
+    if (error) { toast.error("Checklist verifikasi gagal disimpan."); return; }
+    await qc.invalidateQueries({ queryKey });
+  };
+
+  const handleSaveAiDraft = async () => {
+    setBusy(true);
+    try {
+      await onSaveClient(clientProfileForm);
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Sesi login tidak ditemukan.");
+      const payload = {
+        user_id: authData.user.id, client_id: client.id,
+        primary_color: String(brandProfileForm.primary_color || "#C9A75D"),
+        secondary_color: String(brandProfileForm.secondary_color || "#003837"),
+        tone_of_voice: String(brandProfileForm.tone_of_voice || "").trim() || null,
+        company_overview: String(brandProfileForm.company_overview || "").trim() || null,
+        pain_points: String(brandProfileForm.pain_points || "").trim() || null,
+        agency_goals: String(brandProfileForm.agency_goals || "").trim() || null,
+        do_rules: String(brandProfileForm.do_rules || "").trim() || null,
+        dont_rules: String(brandProfileForm.dont_rules || "").trim() || null,
+        important_notes: String(brandProfileForm.important_notes || "").trim() || null,
+        vault_notes: String(brandProfileForm.vault_notes || "").trim() || null,
+        tags: String(brandProfileForm.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean),
+        service_priority: ["standard", "priority", "enterprise"].includes(String(brandProfileForm.service_priority)) ? String(brandProfileForm.service_priority) : "standard",
+      };
+      const { error } = await (supabase.from("client_brand_profiles" as any) as any).upsert(payload, { onConflict: "client_id" });
+      if (error) throw error;
+      setAiDraftSaved(true);
+      setAiDraftGenerated(true);
+      setEditingClientProfile(false);
+      setEditingBrandProfile(false);
+      await qc.invalidateQueries({ queryKey });
+      await qc.invalidateQueries({ queryKey: ["workspace", "projects-clients"] });
+      toast.success("Profil client dan brand profile berhasil disimpan. Sumber OCR tetap tersimpan.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menyimpan draft AI.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDiscardAiDraft = () => {
+    if (!window.confirm("Buang draft AI yang belum disimpan? Profil client dan brand profile tersimpan tidak akan dihapus.")) return;
+    setClientProfileForm({ ...client });
+    const saved = dbData?.brandProfile ?? {};
+    setBrandProfileForm({
+      primary_color: saved.primary_color || "#C9A75D",
+      secondary_color: saved.secondary_color || "#003837",
+      tone_of_voice: saved.tone_of_voice || "",
+      company_overview: saved.company_overview || "",
+      pain_points: saved.pain_points || "",
+      agency_goals: saved.agency_goals || "",
+      do_rules: saved.do_rules || "",
+      dont_rules: saved.dont_rules || "",
+      important_notes: saved.important_notes || "",
+      vault_notes: saved.vault_notes || "",
+      tags: Array.isArray(saved.tags) ? saved.tags.join(", ") : "",
+      service_priority: saved.service_priority || "standard",
+    });
+    setEditingClientProfile(false);
+    setEditingBrandProfile(false);
+    setAiDraftGenerated(false);
+    setAiDraftSaved(false);
+    toast.success("Draft AI dibuang. Profil tersimpan tetap aman.");
   };
 
   const handleGenerateBrandField = async (field: ClientAiField) => {
@@ -1029,6 +1170,71 @@ export function ClientDetailWorkspace({
 
           {/* TAB CONTENT: PROFILE CLIENT */}
 
+              <section className="mb-6 rounded-xl border border-border bg-card p-5 shadow-soft">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-foreground">Progres AI Profile Builder</h2>
+                    <p className="text-xs text-muted-foreground">Persentase dihitung dari 7 tahap yang benar-benar selesai.</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xl font-bold tabular-nums text-primary">{workflowProgress}%</p>
+                    <p className="text-xs text-muted-foreground">{stageStatuses.filter((status) => status === "Selesai").length} dari 7 tahap selesai</p>
+                  </div>
+                </div>
+                <div className="mb-4 h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${workflowProgress}%` }} />
+                </div>
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+                  {workflowSteps.map(([title, description], index) => {
+                    const status = stageStatuses[index];
+                    const statusClass = status === "Selesai" ? "text-emerald-700 bg-emerald-50" : status === "Gagal" ? "text-destructive bg-destructive/10" : status === "Sedang diproses" ? "text-blue-700 bg-blue-50" : status === "Perlu tindakan" ? "text-amber-700 bg-amber-50" : "text-muted-foreground bg-muted";
+                    return (
+                      <div key={title} className="rounded-lg border border-border p-3">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-foreground">{index + 1}. {title}</span>
+                          <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusClass}`}>{status}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">{description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Button type="button" size="sm" onClick={() => void handleGenerateCompanyProfile()} disabled={generatingCompanyProfile || !workflowAssets.length}>
+                    <Sparkles className="mr-1.5 size-3.5" />{generatingCompanyProfile ? "Generating..." : aiDraftGenerated ? "Regenerate" : "AI Generate"}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { setEditingClientProfile(true); setEditingBrandProfile(true); }} disabled={!aiDraftGenerated}>Edit</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void handleSaveAiDraft()} disabled={!aiDraftGenerated || aiDraftSaved || busy}>Simpan Draft</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={handleDiscardAiDraft} disabled={!aiDraftGenerated || aiDraftSaved}>Buang Draft AI</Button>
+                  {aiDraftSaved && <span className="text-xs font-medium text-emerald-700">Draft sudah disimpan ke profil client.</span>}
+                </div>
+                {completedExtractions.map((extraction) => {
+                  const groups = getExtractionGroups(extraction);
+                  const verified = Array.isArray(extraction.verified_groups) ? extraction.verified_groups : [];
+                  return (
+                    <div key={extraction.id} className="mt-4 rounded-lg border border-border bg-muted/20 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-foreground">Review OCR: {extraction.file_name || "Dokumen sumber"}</p>
+                          <p className="text-xs text-muted-foreground">{extraction.reviewed_at ? `Ditinjau ${new Date(extraction.reviewed_at).toLocaleString("id-ID")}` : "Hasil normalisasi belum ditinjau"}</p>
+                        </div>
+                        <Button type="button" size="sm" variant="outline" onClick={() => void handleMarkExtractionReviewed(extraction)} disabled={Boolean(extraction.reviewed_at)}>Tandai sudah ditinjau</Button>
+                      </div>
+                      {groups.length > 0 ? (
+                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                          {groups.map((key) => (
+                            <label key={key} className="flex items-start gap-2 rounded-md bg-background p-2 text-xs">
+                              <input type="checkbox" checked={verified.includes(key)} onChange={(event) => void handleToggleVerifiedGroup(extraction, key, event.target.checked)} className="mt-0.5" />
+                              <span><span className="font-medium text-foreground">{key.replaceAll("_", " ")}</span><span className="block text-muted-foreground">Sudah diperiksa</span></span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : <p className="text-xs text-muted-foreground">Tidak ada kelompok informasi terstruktur dari OCR untuk diverifikasi.</p>}
+                    </div>
+                  );
+                })}
+              </section>
+
               {/* ✨ AI PROFILE BUILDER WIDGET ✨ */}
               <div className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/50 shadow-soft">
                 <div className="pointer-events-none absolute right-0 top-0 p-8 opacity-20">
@@ -1216,12 +1422,14 @@ export function ClientDetailWorkspace({
                                     <div className="min-w-0">
                                       <p className="truncate text-xs font-semibold text-foreground">{asset.name}</p>
                                       <p className="text-xs text-muted-foreground">{label} · {new Date(asset.created_at).toLocaleString("id-ID")}</p>
-                                      {extraction && <p className="text-xs text-muted-foreground">OCR: {extraction.status} · {extraction.page_count ?? 0} halaman</p>}
+                                      {extraction && <p className="text-xs text-muted-foreground">OCR: {extraction.status} · {extraction.page_count ?? 0} halaman · {extraction.reviewed_at ? "Sudah ditinjau" : "Menunggu review"}</p>}
+                                      {(asset.name === "Website / Brand URL" || asset.name === "Social Media Profile") && <p className="text-xs text-muted-foreground">Impor: {asset.import_status || "not_started"}{asset.imported_at ? ` · ${new Date(asset.imported_at).toLocaleString("id-ID")}` : ""}{asset.import_error ? ` · ${asset.import_error}` : ""}</p>}
                                     </div>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1">
                                     {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
                                     {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void handleProcessBrandSourceOcr(asset)} disabled={ocrProcessingAssetId === String(asset.id)}><Sparkles className="mr-1 size-3.5" />{ocrProcessingAssetId === String(asset.id) ? "Memproses..." : "Proses OCR"}</Button>}
+                                    {(asset.name === "Website / Brand URL" || asset.name === "Social Media Profile") && <Button type="button" variant="outline" size="sm" onClick={() => void handleImportBrandSource(asset)} disabled={importingBrandSourceId === String(asset.id)}>{importingBrandSourceId === String(asset.id) ? "Mengimpor..." : asset.import_status === "completed" ? "Impor ulang" : "Crawl / Impor"}</Button>}
                                     <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
                                   </div>
                                 </div>
