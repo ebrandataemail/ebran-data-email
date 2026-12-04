@@ -339,9 +339,9 @@ export function ClientDetailWorkspace({
   const stageStatuses = [
     workflowAssets.length ? "Selesai" : "Belum dimulai",
     processingSources ? "Sedang diproses" : failedSources ? "Gagal" : allContentSourcesProcessed ? "Selesai" : workflowAssets.length ? "Perlu tindakan" : "Belum dimulai",
-    completedExtractions.length || sourceImportAssets.some((asset) => asset.import_status === "completed") ? "Selesai" : processingSources ? "Sedang diproses" : workflowAssets.some((asset) => asset.file_path || sourceImportAssets.includes(asset)) ? "Perlu tindakan" : "Belum dimulai",
-    completedExtractions.length ? (completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : "Perlu tindakan") : "Selesai",
-    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : "Selesai",
+    completedExtractions.length || sourceImportAssets.some((asset) => asset.import_status === "completed") ? "Selesai" : processingSources ? "Sedang diproses" : workflowAssets.some((asset) => asset.file_path || sourceImportAssets.includes(asset)) ? (failedSources ? "Gagal" : "Perlu tindakan") : "Selesai",
+    completedExtractions.length ? (completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : "Perlu tindakan") : (workflowAssets.some((asset) => asset.file_path) ? "Perlu tindakan" : "Selesai"),
+    allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : (workflowAssets.some((asset) => asset.file_path) ? "Perlu tindakan" : "Selesai"),
     aiDraftGenerated ? "Selesai" : "Belum dimulai",
     aiDraftSaved ? "Selesai" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
   ] as const;
@@ -1200,10 +1200,10 @@ export function ClientDetailWorkspace({
                   })}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                  <Button type="button" size="sm" onClick={() => void handleGenerateCompanyProfile()} disabled={generatingCompanyProfile || !workflowAssets.length}>
+                  <Button type="button" size="sm" onClick={() => void handleGenerateCompanyProfile()} disabled={generatingCompanyProfile}>
                     <Sparkles className="mr-1.5 size-3.5" />{generatingCompanyProfile ? "Generating..." : aiDraftGenerated ? "Regenerate" : "AI Generate"}
                   </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => { setEditingClientProfile(true); setEditingBrandProfile(true); }} disabled={!aiDraftGenerated}>Edit</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { setAiDraftSaved(false); setEditingClientProfile(true); setEditingBrandProfile(true); }} disabled={!aiDraftGenerated}>Edit</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => void handleSaveAiDraft()} disabled={!aiDraftGenerated || aiDraftSaved || busy}>Simpan Draft</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={handleDiscardAiDraft} disabled={!aiDraftGenerated || aiDraftSaved}>Buang Draft AI</Button>
                   {aiDraftSaved && <span className="text-xs font-medium text-emerald-700">Draft sudah disimpan ke profil client.</span>}
