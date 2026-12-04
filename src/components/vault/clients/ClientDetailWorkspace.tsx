@@ -352,7 +352,7 @@ export function ClientDetailWorkspace({
           processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
           !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
           allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? (processingSources ? "Sedang diproses" : "Perlu tindakan") : "Selesai",
-          aiDraftGenerated ? "Selesai" : aiGenerationFailed ? "Gagal" : generatingCompanyProfile ? "Sedang diproses" : "Belum dimulai",
+          aiGenerationFailed ? "Gagal" : generatingCompanyProfile ? "Sedang diproses" : aiDraftGenerated ? "Selesai" : "Belum dimulai",
           aiDraftSaved ? "Selesai" : aiDraftSaveFailed ? "Gagal" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
         ] as const);
   const workflowProgress = Math.round((stageStatuses.filter((status) => status === "Selesai").length / 7) * 100);
