@@ -17,6 +17,7 @@ const acc = (over: Partial<VaultAccount>): VaultAccount => ({
   lovableStatus: "unknown",
   usageTag: null,
   note: null,
+  createdAt: "",
   updatedAt: "",
   projects: [],
   ...over,

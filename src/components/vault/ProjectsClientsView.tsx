@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   Mail,
   Megaphone,
+  Pencil,
   Plus,
   Trello,
   Trash2,
