@@ -433,7 +433,7 @@ export async function buildClientProfile(input: {
     } catch {
       warnings.push("Halaman sosial media tidak bisa dibaca tanpa login, jadi AI hanya membaca nama akunnya.");
     }
-  } else if (input.mode === "file" && !input.file && !allFiles.length) {
+  } else if (input.mode === "file" && !allFiles.length) {
     throw new AiError(400, "Pilih file terlebih dahulu.");
   } else if (input.mode === "file") {
     // Uploaded files are attached below; saved files are loaded server-side from private Storage.
