@@ -456,7 +456,7 @@ export function ClientDetailWorkspace({
         description: profile.description || profile.overview || current.description,
         companyProfile: profile.companyProfile || current.companyProfile,
         scopeOfWork: profile.scopeOfWork || (profile.agencyGoals?.length
-          ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n")
+          ? profile.agencyGoals.map((item) => `• ${item}`).join("\n")
           : current.scopeOfWork),
         internalNotes: profile.internalNotes || current.internalNotes,
       }));
@@ -464,11 +464,11 @@ export function ClientDetailWorkspace({
         ...current,
         company_overview: profile.overview || current.company_overview,
         tone_of_voice: profile.toneOfVoice || current.tone_of_voice,
-        pain_points: profile.painPoints?.length ? profile.painPoints.map((item) => `• ${item}`).join("\\n") : current.pain_points,
-        agency_goals: profile.agencyGoals?.length ? profile.agencyGoals.map((item) => `• ${item}`).join("\\n") : current.agency_goals,
-        do_rules: profile.dos?.length ? profile.dos.map((item) => `• ${item}`).join("\\n") : current.do_rules,
-        dont_rules: profile.donts?.length ? profile.donts.map((item) => `• ${item}`).join("\\n") : current.dont_rules,
-        important_notes: profile.importantNotes?.length ? profile.importantNotes.map((item) => `• ${item}`).join("\\n") : current.important_notes,
+        pain_points: profile.painPoints?.length ? profile.painPoints.map((item) => `• ${item}`).join("\n") : current.pain_points,
+        agency_goals: profile.agencyGoals?.length ? profile.agencyGoals.map((item) => `• ${item}`).join("\n") : current.agency_goals,
+        do_rules: profile.dos?.length ? profile.dos.map((item) => `• ${item}`).join("\n") : current.do_rules,
+        dont_rules: profile.donts?.length ? profile.donts.map((item) => `• ${item}`).join("\n") : current.dont_rules,
+        important_notes: profile.importantNotes?.length ? profile.importantNotes.map((item) => `• ${item}`).join("\n") : current.important_notes,
         vault_notes: profile.vaultNotes || current.vault_notes,
         primary_color: profile.primaryColor || current.primary_color,
         secondary_color: profile.secondaryColor || current.secondary_color,
