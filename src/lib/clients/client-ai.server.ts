@@ -283,8 +283,7 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       .eq("client_id", clientId)
       .eq("user_id", userId)
       .limit(40),
-    supabase
-      .from("client_brand_assets")
+    (supabase.from("client_brand_assets" as any) as any)
       .select("id,name,asset_type,value,file_path,notes,created_at,import_status,imported_content,imported_at,import_error")
       .eq("client_id", clientId)
       .eq("user_id", userId)
@@ -338,7 +337,10 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       hasFile: Boolean(source.file_path),
       importStatus: source.import_status ?? "not_started",
       importedContent: source.import_status === "completed" && source.imported_content
-        ? { ...source.imported_content, text: String(source.imported_content.text ?? "").slice(0, 8000) }
+        ? (() => {
+            const content = source.imported_content as Record<string, unknown>;
+            return { ...content, text: String(content.text ?? "").slice(0, 8000) };
+          })()
         : null,
       importedAt: source.imported_at ?? null,
       importError: source.import_error ?? null,
