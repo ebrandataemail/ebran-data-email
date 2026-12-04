@@ -400,6 +400,7 @@ export function AccountsView() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="pl-5">{sortButton("email", "Email")}</TableHead>
+                      <TableHead>{sortButton("provider", "Provider")}</TableHead>
                       <TableHead>Password</TableHead>
                       <TableHead>Proyek Lovable</TableHead>
                       <TableHead>{sortButton("note", "Catatan")}</TableHead>
@@ -422,11 +423,6 @@ export function AccountsView() {
                             >
                               {STATUS_LABEL[a.lovableStatus]}
                             </Badge>
-                            {a.provider !== "gmail" && (
-                              <Badge variant="muted" className="px-1.5 py-0 text-[10px]">
-                                {a.provider}
-                              </Badge>
-                            )}
                             {a.usageTag && (
                               <Badge variant="ai" className="px-1.5 py-0 text-[10px]">
                                 {a.usageTag}
@@ -434,6 +430,7 @@ export function AccountsView() {
                             )}
                           </div>
                         </TableCell>
+                        <TableCell className="text-xs capitalize text-muted-foreground">{a.provider}</TableCell>
                         <TableCell>
                           <PasswordCell account={a} />
                           <RiskBadges a={a} />
@@ -512,7 +509,7 @@ export function AccountsView() {
                     {visible.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={6}
+                          colSpan={7}
                           className="py-10 text-center text-sm text-muted-foreground"
                         >
                           Tidak ada akun yang cocok.
