@@ -330,7 +330,7 @@ export function ClientDetailWorkspace({
     const keys = missing.length ? missing : normalized;
     return keys.map((key: unknown) => String(key));
   };
-  const allVerificationGroups = workflowExtractions.flatMap((extraction) => getExtractionGroups(extraction).map((key) => ({ extraction, key })));
+  const allVerificationGroups = workflowExtractions.filter((extraction) => extraction.status === "completed").flatMap((extraction) => getExtractionGroups(extraction).map((key) => ({ extraction, key })));
   const allGroupsVerified = allVerificationGroups.length > 0 && allVerificationGroups.every(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key));
   const completedExtractions = workflowExtractions.filter((row) => row.status === "completed");
   const sourceImportAssets = workflowAssets.filter((asset) => asset.name === "Website / Brand URL" || asset.name === "Social Media Profile");
@@ -351,7 +351,7 @@ export function ClientDetailWorkspace({
           processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allContentSourcesProcessed ? "Selesai" : "Perlu tindakan",
           processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
           !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
-          allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? (processingSources ? "Sedang diproses" : "Perlu tindakan") : "Selesai",
+          allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? (failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan") : "Selesai",
           aiGenerationFailed ? "Gagal" : generatingCompanyProfile ? "Sedang diproses" : aiDraftGenerated ? "Selesai" : "Belum dimulai",
           aiDraftSaved ? "Selesai" : aiDraftSaveFailed ? "Gagal" : aiDraftGenerated ? "Perlu tindakan" : "Belum dimulai",
         ] as const);
