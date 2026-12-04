@@ -424,6 +424,7 @@ export function AccountsView() {
                       <TableHead>Password</TableHead>
                       <TableHead>Proyek Lovable</TableHead>
                       <TableHead>Catatan</TableHead>
+                      <TableHead className="whitespace-nowrap">Created At</TableHead>
                       <TableHead className="w-24 pr-5 text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -486,6 +487,17 @@ export function AccountsView() {
                         <TableCell className="max-w-[220px] text-xs text-muted-foreground">
                           {a.note ?? "—"}
                         </TableCell>
+                        <TableCell className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                          {a.createdAt
+                            ? new Intl.DateTimeFormat("id-ID", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }).format(new Date(a.createdAt))
+                            : "—"}
+                        </TableCell>
                         <TableCell className="pr-5">
                           <div className="flex justify-end gap-1">
                             <Tooltip>
@@ -521,7 +533,7 @@ export function AccountsView() {
                     {visible.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={5}
+                          colSpan={6}
                           className="py-10 text-center text-sm text-muted-foreground"
                         >
                           Tidak ada akun yang cocok.

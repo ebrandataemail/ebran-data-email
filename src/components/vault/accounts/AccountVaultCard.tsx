@@ -47,6 +47,21 @@ import { cn } from "@/lib/utils";
 import { GmailInboxMonitor } from "./GmailInboxMonitor";
 import { LinkedAccountsTab } from "./LinkedAccountsTab";
 
+function formatDateTime(dateStr: string | null | undefined) {
+  if (!dateStr) return "—";
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(dateStr));
+  } catch {
+    return dateStr;
+  }
+}
+
 function formatDate(dateStr: string | null | undefined) {
   if (!dateStr) return "—";
   try {
@@ -181,6 +196,11 @@ export function AccountVaultCard({
               <CopyButton value={account.email} label="Email" />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
+              {!isEditing && (
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  Created At: {formatDateTime(account.createdAt)}
+                </span>
+              )}
               {isEditing ? (
                 <Badge variant="ai">Mode edit</Badge>
               ) : (
@@ -357,6 +377,11 @@ export function AccountVaultCard({
                 )}
               </FieldRow>
 
+              <FieldRow icon={<Calendar />} label="Created At">
+                <span className="text-sm tabular-nums text-muted-foreground">
+                  {formatDateTime(account.createdAt)}
+                </span>
+              </FieldRow>
               <FieldRow icon={<Calendar />} label="Terakhir diperbarui">
                 <span className="text-sm tabular-nums text-muted-foreground">
                   {formatDate(account.updatedAt)}

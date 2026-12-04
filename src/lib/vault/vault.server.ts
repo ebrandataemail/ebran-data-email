@@ -122,6 +122,7 @@ export async function listAccounts(db: Db) {
     lovableStatus: r.lovable_status as LovableStatus,
     usageTag: r.usage_tag,
     note: r.note,
+    createdAt: r.created_at,
     updatedAt: r.updated_at,
     projects: (r.lovable_projects ?? []).map((p) => ({
       id: p.id,
