@@ -177,8 +177,7 @@ export function ClientDetailWorkspace({
     }
     setPendingLogoPath(null);
     setClientProfileForm({ ...client });
-    if (client.logoPath?.startsWith("http")) setLogoUrl(client.logoPath);
-    else if (client.logoPath) {
+    if (client.logoPath?.startsWith("http")) setLogoUrl(client.logoPath);    else if (client.logoPath) {
       const { data } = await supabase.storage.from("client-files").createSignedUrl(client.logoPath, 3600);
       setLogoUrl(data?.signedUrl ?? "");
     } else setLogoUrl("");
@@ -192,6 +191,7 @@ export function ClientDetailWorkspace({
   const [brandSourceSocial, setBrandSourceSocial] = useState("");
   const [brandSourcePrompt, setBrandSourcePrompt] = useState("");
   const [brandSourceFile, setBrandSourceFile] = useState<File | null>(null);
+  const [brandSourceKind, setBrandSourceKind] = useState<"brand_guideline" | "company_profile" | "brief_setup">("brand_guideline");
   const [editingBrandProfile, setEditingBrandProfile] = useState(false);
   const [brandProfileForm, setBrandProfileForm] = useState<DBRow>({});
   const [generatingBrandField, setGeneratingBrandField] = useState<ClientAiField | null>(null);
@@ -357,8 +357,7 @@ export function ClientDetailWorkspace({
           deadline,
           deadlineDisplay: task.due_date
             ? new Date(`${task.due_date}T00:00:00`).toLocaleDateString("id-ID")
-            : "Tanpa deadline",
-          prioritas: priority,
+            : "Tanpa deadline",          prioritas: priority,
           prioritasBadge: priority === "urgent" || priority === "high"
             ? "bg-rose-100 text-rose-700 border-rose-200"
             : "bg-slate-100 text-slate-700 border-slate-200",
@@ -502,7 +501,7 @@ export function ClientDetailWorkspace({
         uploadedPath = userId + "/" + client.id + "/brand/" + crypto.randomUUID() + "-" + safeName;
         const upload = await supabase.storage.from("client-files").upload(uploadedPath, brandSourceFile, { contentType: brandSourceFile.type, upsert: false });
         if (upload.error) throw upload.error;
-        payload = { user_id: userId, client_id: client.id, asset_type: "guideline", name: brandSourceFile.name, file_path: uploadedPath, notes: "Uploaded brand source" };
+        payload = { user_id: userId, client_id: client.id, asset_type: "guideline", name: brandSourceFile.name, file_path: uploadedPath, notes: `source_kind=${brandSourceKind};mime_type=${brandSourceFile.type || "application/octet-stream"}` };
       } else if (aiTab === "link") {
         if (!brandSourceUrl.trim()) throw new Error("Masukkan URL sumber brand.");
         payload = { user_id: userId, client_id: client.id, asset_type: "other", name: "Website / Brand URL", value: brandSourceUrl.trim() };
@@ -523,6 +522,22 @@ export function ClientDetailWorkspace({
       toast.error(error instanceof Error ? error.message : "Gagal menyimpan sumber profil.");
     } finally { setBusy(false); }
   };
+  const handleDeleteBrandSource = async (asset: DBRow) => {
+    if (!window.confirm(`Hapus sumber ${asset.name} dari profil client?`)) return;
+    setBusy(true);
+    try {
+      if (asset.file_path) {
+        const { error: storageError } = await supabase.storage.from("client-files").remove([asset.file_path]);
+        if (storageError) throw storageError;
+      }
+      const { error } = await supabase.from("client_brand_assets").delete().eq("id", asset.id);
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey });
+      toast.success("Sumber profil berhasil dihapus.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menghapus sumber profil.");
+    } finally { setBusy(false); }
+  };
   const handleTimelineSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!judul.trim()) {
@@ -537,8 +552,7 @@ export function ClientDetailWorkspace({
       if (!userId) throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
 
       const uploadedPaths: string[] = [];
-      for (const file of attachedFiles) {
-        if (userId) {
+      for (const file of attachedFiles) {        if (userId) {
           const safeName = file.name.replace(/[^\w.-]/g, "-");
           const path = `${userId}/${client.id}/timeline/${crypto.randomUUID()}-${safeName}`;
           const { error } = await supabase.storage.from("client-files").upload(path, file);
@@ -717,8 +731,7 @@ export function ClientDetailWorkspace({
     try {
       const { data, error } = await supabase.storage
         .from("client-files")
-        .createSignedUrl(filePath, 3600);
-      if (error || !data?.signedUrl) throw error || new Error("File tidak ditemukan.");
+        .createSignedUrl(filePath, 3600);      if (error || !data?.signedUrl) throw error || new Error("File tidak ditemukan.");
       window.open(data.signedUrl, "_blank");
     } catch (err) {
       toast.error("Gagal membuka file.");
@@ -897,8 +910,7 @@ export function ClientDetailWorkspace({
                     <p className="mt-1.5 text-xs text-muted-foreground">
                       {client.legalName || client.name} · {client.industry || "Travel Umrah & Haji"}
                     </p>
-                  </div>
-                </div>
+                  </div>                </div>
               </div>
             </div>
 
@@ -1015,6 +1027,14 @@ export function ClientDetailWorkspace({
 
                     {/* Content Section */}
                     {aiTab === "upload" && (
+                      <div className="mb-4 space-y-2">
+                        <label className="text-xs font-semibold text-foreground">Jenis dokumen</label>
+                        <select value={brandSourceKind} onChange={(event) => setBrandSourceKind(event.target.value as typeof brandSourceKind)} className="h-10 w-full rounded-lg border border-input bg-card px-3 text-xs text-foreground sm:max-w-sm">
+                          <option value="brand_guideline">Brand Guideline</option>
+                          <option value="company_profile">Company Profile</option>
+                          <option value="brief_setup">Brief Setup</option>
+                        </select>
+                      </div>
                       <div
                         onClick={() => document.getElementById("ai-file-input")?.click()}
                         className="group flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card p-6 text-center cursor-pointer transition-colors hover:bg-primary/10"
@@ -1077,8 +1097,7 @@ export function ClientDetailWorkspace({
                           rows={2}
                           value={brandSourcePrompt}
                           onChange={(e) => setBrandSourcePrompt(e.target.value)}
-                          placeholder="Instruksi khusus tentang profil, tone, dan batasan brand..."
-                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
+                          placeholder="Instruksi khusus tentang profil, tone, dan batasan brand..."                          className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
                       </div>
                     )}
@@ -1257,8 +1276,7 @@ export function ClientDetailWorkspace({
                     <span className="flex items-center gap-1.5"><i className="size-4 rounded border" style={{ backgroundColor: dbData?.brandProfile?.secondary_color || "#003837" }} /> Warna sekunder</span>
                     {dbData?.brandProfile?.tags?.map((tag: string) => <span key={tag} className="rounded-full bg-primary/10 px-2 py-1 text-primary">{tag}</span>)}
                   </div>
-                  {editingBrandProfile ? (
-                    <form onSubmit={handleSaveBrandProfile} className="grid gap-3 sm:grid-cols-2">
+                  {editingBrandProfile ? (                    <form onSubmit={handleSaveBrandProfile} className="grid gap-3 sm:grid-cols-2">
                       {([
                         ["company_overview", "Overview"], ["tone_of_voice", "Tone of Voice"],
                         ["pain_points", "Pain Points"], ["agency_goals", "Agency Goals"],
@@ -1437,8 +1455,7 @@ export function ClientDetailWorkspace({
                         onChange={(e) => setRingkasan(e.target.value)}
                         placeholder="Client meminta perbaikan pada preview: ukuran logo dan kontras font..."
                         className="w-full resize-y rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs leading-relaxed text-foreground placeholder-slate-400 transition focus:border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                      />
-                    </div>
+                      />                    </div>
 
                     <div>
                       <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -1617,8 +1634,7 @@ export function ClientDetailWorkspace({
                       </div>
 
                       {attachedFiles.length > 0 && (
-                        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                          {attachedFiles.map((file, index) => {
+                        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">                          {attachedFiles.map((file, index) => {
                             const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
                             return (
                               <div
@@ -1797,8 +1813,7 @@ export function ClientDetailWorkspace({
                 <h2 className="mb-2 flex items-center gap-2 border-b border-border pb-3 text-sm font-bold text-foreground">
                   <ShieldCheck className="size-4 text-destructive" />
                   Daftar Aset Digital &amp; Kredensial Klien
-                </h2>
-                <p className="mb-5 text-xs leading-relaxed text-muted-foreground">
+                </h2>                <p className="mb-5 text-xs leading-relaxed text-muted-foreground">
                   Simpan metadata aset digital seperti platform, URL, dan username. Password serta secret 2FA dinonaktifkan sampai Secure Vault terenkripsi tersedia.
                 </p>
 
@@ -1977,8 +1992,7 @@ export function ClientDetailWorkspace({
                   <Input
                     type="file"
                     id="tab-doc-file-input"
-                    className="hidden"
-                    onChange={(e) => handleDocumentUpload(e.target.files)}
+                    className="hidden"                    onChange={(e) => handleDocumentUpload(e.target.files)}
                   />
                 </div>
 
