@@ -144,7 +144,7 @@ export function ClientDetailWorkspace({
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Sesi login tidak ditemukan.");
-      const safeName = file.name.replace(/[^\\w.-]/g, "-");
+      const safeName = file.name.replace(/[^\w.-]/g, "-");
       const path = auth.user.id + "/" + crypto.randomUUID() + "-" + safeName;
       const { error } = await supabase.storage.from("client-files").upload(path, file, { contentType: file.type, upsert: false });
       if (error) throw error;
