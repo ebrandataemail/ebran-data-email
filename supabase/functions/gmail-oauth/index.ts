@@ -131,6 +131,23 @@ function detectCode(text: string): string | null {
   const generic = text.match(/(?:^|\D)(\d{6})(?:\D|$)/);
   return generic?.[1] || null;
 }
+type RefreshFailureKind = "revoked" | "temporary" | "configuration";
+
+class GmailRefreshError extends Error {
+  constructor(
+    readonly kind: RefreshFailureKind,
+    message: string,
+  ) {
+    super(message);
+    this.name = "GmailRefreshError";
+  }
+}
+
+function refreshFailureKind(error: unknown): RefreshFailureKind | "encryption" {
+  if (error instanceof GmailRefreshError) return error.kind;
+  return "encryption";
+}
+
 async function refreshAccessToken(refreshToken: string) {
   const body = new URLSearchParams({
     client_id: clientId,
@@ -138,14 +155,40 @@ async function refreshAccessToken(refreshToken: string) {
     refresh_token: refreshToken,
     grant_type: "refresh_token",
   });
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  const data = await response.json();
-  if (!response.ok || !data.access_token)
-    throw new Error("Google meminta akun Gmail dihubungkan ulang.");
+  let response: Response;
+  try {
+    response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new GmailRefreshError("temporary", "Google OAuth tidak dapat dijangkau atau timeout.");
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (data?.error === "invalid_grant") {
+      throw new GmailRefreshError("revoked", "Refresh token Gmail sudah tidak berlaku atau dicabut.");
+    }
+    if (response.status === 429 || response.status >= 500) {
+      throw new GmailRefreshError("temporary", "Google OAuth sedang mengalami gangguan sementara.");
+    }
+    if (
+      data?.error === "invalid_client" ||
+      data?.error === "unauthorized_client" ||
+      data?.error === "invalid_request" ||
+      response.status === 401 ||
+      response.status === 403
+    ) {
+      throw new GmailRefreshError("configuration", "Konfigurasi OAuth Google perlu diperiksa.");
+    }
+    throw new GmailRefreshError("temporary", "Google OAuth gagal merespons refresh token.");
+  }
+  if (!data?.access_token) {
+    throw new GmailRefreshError("temporary", "Respons refresh Google tidak memuat access token.");
+  }
   return data.access_token as string;
 }
 
@@ -176,7 +219,10 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
     imported = 0,
     ignored = 0,
     duplicates = 0,
-    reauthRequired = 0;
+    reauthRequired = 0,
+    refreshTemporarilyUnavailable = 0,
+    refreshConfigurationErrors = 0,
+    tokenDecryptionErrors = 0;
   const now = new Date();
   for (const accountKey of accountKeys) {
     const [ownerId, accountId] = accountKey.split(":");
@@ -197,13 +243,22 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
     let accessToken: string;
     try {
       accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
-    } catch {
-      await admin
-        .from("gmail_mailbox_connections")
-        .update({ status: "reauth_required", updated_at: now.toISOString() })
-        .eq("email_account_id", accountId)
-        .eq("user_id", ownerId);
-      reauthRequired++;
+    } catch (error) {
+      const failure = refreshFailureKind(error);
+      if (failure === "revoked") {
+        await admin
+          .from("gmail_mailbox_connections")
+          .update({ status: "reauth_required", updated_at: now.toISOString() })
+          .eq("email_account_id", accountId)
+          .eq("user_id", ownerId);
+        reauthRequired++;
+      } else if (failure === "temporary") {
+        refreshTemporarilyUnavailable++;
+      } else if (failure === "configuration") {
+        refreshConfigurationErrors++;
+      } else {
+        tokenDecryptionErrors++;
+      }
       continue;
     }
     for (const rule of matchingRules.filter(
@@ -364,7 +419,17 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
       .eq("email_account_id", accountId)
       .eq("user_id", ownerId);
   }
-  return { ok: true, scanned, imported, ignored, duplicates, reauthRequired };
+  return {
+    ok: true,
+    scanned,
+    imported,
+    ignored,
+    duplicates,
+    reauthRequired,
+    refreshTemporarilyUnavailable,
+    refreshConfigurationErrors,
+    tokenDecryptionErrors,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -563,16 +628,26 @@ Deno.serve(async (req) => {
       let accessToken: string;
       try {
         accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
-      } catch {
-        await admin
-          .from("gmail_mailbox_connections")
-          .update({ status: "reauth_required", updated_at: new Date().toISOString() })
-          .eq("email_account_id", accountId)
-          .eq("user_id", user.id);
-        return json(
-          { error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun Gmail ini." },
-          409,
-        );
+      } catch (error) {
+        const failure = refreshFailureKind(error);
+        if (failure === "revoked") {
+          await admin
+            .from("gmail_mailbox_connections")
+            .update({ status: "reauth_required", updated_at: new Date().toISOString() })
+            .eq("email_account_id", accountId)
+            .eq("user_id", user.id);
+          return json(
+            { error: "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini." },
+            409,
+          );
+        }
+        if (failure === "temporary") {
+          return json({ error: "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti." }, 503);
+        }
+        if (failure === "configuration") {
+          return json({ error: "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi." }, 502);
+        }
+        return json({ error: "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi." }, 500);
       }
       const listResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1&labelIds=INBOX",
@@ -656,16 +731,26 @@ Deno.serve(async (req) => {
       let accessToken: string;
       try {
         accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
-      } catch {
-        await admin
-          .from("gmail_mailbox_connections")
-          .update({ status: "reauth_required", updated_at: new Date().toISOString() })
-          .eq("email_account_id", accountId)
-          .eq("user_id", user.id);
-        return json(
-          { error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun ini." },
-          409,
-        );
+      } catch (error) {
+        const failure = refreshFailureKind(error);
+        if (failure === "revoked") {
+          await admin
+            .from("gmail_mailbox_connections")
+            .update({ status: "reauth_required", updated_at: new Date().toISOString() })
+            .eq("email_account_id", accountId)
+            .eq("user_id", user.id);
+          return json(
+            { error: "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini." },
+            409,
+          );
+        }
+        if (failure === "temporary") {
+          return json({ error: "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti." }, 503);
+        }
+        if (failure === "configuration") {
+          return json({ error: "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi." }, 502);
+        }
+        return json({ error: "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi." }, 500);
       }
       const listResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=newer_than:14d",
