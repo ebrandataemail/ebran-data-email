@@ -12,16 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
+          bun-version: latest
       - name: Install dependencies
-        run: npm install --force --legacy-peer-deps --package-lock=false --no-audit --no-fund
+        run: bun install --frozen-lockfile
       - name: Check formatting
-        run: npx prettier --check src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
+        run: bunx prettier --check src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
       - name: Lint changed files
-        run: npx eslint src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
+        run: bunx eslint src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
       - name: Test
-        run: npm test -- --passWithNoTests
+        run: bun run test --passWithNoTests
       - name: Build
-        run: npm run build
+        run: bun run build
