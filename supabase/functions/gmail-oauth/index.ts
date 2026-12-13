@@ -808,7 +808,10 @@ Deno.serve(async (req) => {
           502,
         );
       }
-      if (!revokeResponse.ok)
+      const revokeBody = await revokeResponse.json().catch(() => ({}));
+      const alreadyRevoked =
+        revokeResponse.status === 400 && revokeBody?.error === "invalid_token";
+      if (!revokeResponse.ok && !alreadyRevoked)
         return json(
           { error: "Google belum mengonfirmasi pencabutan akses. Koneksi lokal dipertahankan; coba lagi." },
           502,
