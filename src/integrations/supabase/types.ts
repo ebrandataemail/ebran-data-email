@@ -202,6 +202,10 @@ export type Database = {
           created_at: string
           file_path: string | null
           id: string
+          import_error: string | null
+          import_status: string
+          imported_at: string | null
+          imported_content: NonNullable<Json>
           name: string
           notes: string | null
           user_id: string
@@ -214,6 +218,10 @@ export type Database = {
           created_at?: string
           file_path?: string | null
           id?: string
+          import_error?: string | null
+          import_status?: string
+          imported_at?: string | null
+          imported_content?: NonNullable<Json>
           name: string
           notes?: string | null
           user_id?: string
@@ -225,6 +233,10 @@ export type Database = {
           created_at?: string
           file_path?: string | null
           id?: string
+          import_error?: string | null
+          import_status?: string
+          imported_at?: string | null
+          imported_content?: NonNullable<Json>
           name?: string
           notes?: string | null
           user_id?: string
@@ -590,9 +602,11 @@ export type Database = {
           processed_at: string | null
           processing_started_at: string | null
           quality_report: NonNullable<Json>
+          reviewed_at: string | null
           status: string
           updated_at: string
           user_id: string
+          verified_groups: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -611,9 +625,11 @@ export type Database = {
           processed_at?: string | null
           processing_started_at?: string | null
           quality_report?: NonNullable<Json>
+          reviewed_at?: string | null
           status?: string
           updated_at?: string
           user_id?: string
+          verified_groups?: NonNullable<Json>
         }
         Update: {
           asset_id?: string
@@ -631,9 +647,11 @@ export type Database = {
           processed_at?: string | null
           processing_started_at?: string | null
           quality_report?: NonNullable<Json>
+          reviewed_at?: string | null
           status?: string
           updated_at?: string
           user_id?: string
+          verified_groups?: NonNullable<Json>
         }
         Relationships: [
           {
