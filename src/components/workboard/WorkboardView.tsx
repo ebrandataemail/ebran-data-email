@@ -17,7 +17,13 @@ const surface = "rounded-xl border border-border bg-card shadow-soft";
 
 export type WorkboardSection = "board" | "manager" | "inbox" | "calendar";
 
-export function WorkboardView({ section = "board", taskId }: { section?: WorkboardSection; taskId?: string }) {
+export function WorkboardView({
+  section = "board",
+  taskId,
+}: {
+  section?: WorkboardSection;
+  taskId?: string;
+}) {
   return (
     <div className="min-h-screen bg-canvas">
       <AppSidebar />
@@ -28,7 +34,13 @@ export function WorkboardView({ section = "board", taskId }: { section?: Workboa
   );
 }
 
-export function WorkboardContent({ section = "board", taskId }: { section?: WorkboardSection; taskId?: string }) {
+export function WorkboardContent({
+  section = "board",
+  taskId,
+}: {
+  section?: WorkboardSection;
+  taskId?: string;
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [selectedClientId, setSelectedClientId] = useState("");
@@ -58,11 +70,53 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
   useEffect(() => {
     if (taskId) setSelectedTaskId(taskId);
   }, [taskId]);
-  const demoTasks: WorkboardTask[] = clients.length && !tasks.length ? [
-    { id: "demo-task-1", client_id: clients[0].id, title: "Desain feed Instagram — campaign November", description: "Buat 3 konsep feed Instagram untuk campaign November. Gunakan brand guideline, siapkan preview, lalu kirim untuk review client.", status: "on-process", priority: "high", due_date: "2026-11-06", assignee: "Creative Designer", created_at: "2026-11-01T09:00:00.000Z", updated_at: "2026-11-03T08:00:00.000Z", sort_order: 1 },
-    { id: "demo-task-2", client_id: clients[0].id, title: "Revisi landing page", description: "Perbaiki hero section, CTA, dan tampilan mobile berdasarkan masukan client.", status: "revision", priority: "medium", due_date: "2026-11-08", assignee: "UI/UX Designer", created_at: "2026-11-02T10:00:00.000Z", updated_at: "2026-11-03T08:30:00.000Z", sort_order: 2 },
-    { id: "demo-task-3", client_id: clients[0].id, title: "Susun kalender konten bulanan", description: "Riset topik, susun 12 ide konten, dan ajukan jadwal publikasi untuk persetujuan.", status: "things-to-do", priority: "low", due_date: "2026-11-12", assignee: "Content Strategist", created_at: "2026-11-03T09:00:00.000Z", updated_at: "2026-11-03T09:00:00.000Z", sort_order: 3 },
-  ] : [];
+  const demoTasks: WorkboardTask[] =
+    clients.length && !tasks.length
+      ? [
+          {
+            id: "demo-task-1",
+            client_id: clients[0].id,
+            title: "Desain feed Instagram — campaign November",
+            description:
+              "Buat 3 konsep feed Instagram untuk campaign November. Gunakan brand guideline, siapkan preview, lalu kirim untuk review client.",
+            status: "on-process",
+            priority: "high",
+            due_date: "2026-11-06",
+            assignee: "Creative Designer",
+            created_at: "2026-11-01T09:00:00.000Z",
+            updated_at: "2026-11-03T08:00:00.000Z",
+            sort_order: 1,
+          },
+          {
+            id: "demo-task-2",
+            client_id: clients[0].id,
+            title: "Revisi landing page",
+            description:
+              "Perbaiki hero section, CTA, dan tampilan mobile berdasarkan masukan client.",
+            status: "revision",
+            priority: "medium",
+            due_date: "2026-11-08",
+            assignee: "UI/UX Designer",
+            created_at: "2026-11-02T10:00:00.000Z",
+            updated_at: "2026-11-03T08:30:00.000Z",
+            sort_order: 2,
+          },
+          {
+            id: "demo-task-3",
+            client_id: clients[0].id,
+            title: "Susun kalender konten bulanan",
+            description:
+              "Riset topik, susun 12 ide konten, dan ajukan jadwal publikasi untuk persetujuan.",
+            status: "things-to-do",
+            priority: "low",
+            due_date: "2026-11-12",
+            assignee: "Content Strategist",
+            created_at: "2026-11-03T09:00:00.000Z",
+            updated_at: "2026-11-03T09:00:00.000Z",
+            sort_order: 3,
+          },
+        ]
+      : [];
   const boardTasks = tasks.length ? tasks : demoTasks;
   const selectedTask = boardTasks.find((task) => task.id === selectedTaskId) ?? null;
 
@@ -81,7 +135,13 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            {section === "board" ? "Task Board / Kanban" : section === "manager" ? "Task Manager" : section === "inbox" ? "Inbox & AI Integrations" : "Kalender & Aktivitas"}
+            {section === "board"
+              ? "Task Board / Kanban"
+              : section === "manager"
+                ? "Task Manager"
+                : section === "inbox"
+                  ? "Inbox & AI Integrations"
+                  : "Kalender & Aktivitas"}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {section === "board"
@@ -89,8 +149,8 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
               : section === "manager"
                 ? "Kelola detail pekerjaan, brief, deliverables, desain, dan approval di Graphic Workspace."
                 : section === "inbox"
-                ? "Kumpulkan sumber pekerjaan, buat draft dengan AI, lalu tinjau sebelum menjadi task."
-                : "Pantau deadline, agenda, daftar pekerjaan, dan aktivitas terbaru."}
+                  ? "Kumpulkan sumber pekerjaan, buat draft dengan AI, lalu tinjau sebelum menjadi task."
+                  : "Pantau deadline, agenda, daftar pekerjaan, dan aktivitas terbaru."}
           </p>
         </div>
         <Button
@@ -148,13 +208,21 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
                 className="h-10 min-w-0 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">Semua client</option>
-                {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           <TaskBoard
             query={query}
-            tasks={selectedClientId ? boardTasks.filter((task) => task.client_id === selectedClientId) : boardTasks}
+            tasks={
+              selectedClientId
+                ? boardTasks.filter((task) => task.client_id === selectedClientId)
+                : boardTasks
+            }
             clients={clients}
             projects={projects}
             loading={loading}
@@ -162,7 +230,10 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
               const created = await createTask(input);
               if (created?.id) {
                 setSelectedClientId(input.client_id);
-                void navigate({ to: "/workboard", search: { view: "manager", taskId: created.id } });
+                void navigate({
+                  to: "/workboard",
+                  search: { view: "manager", taskId: created.id },
+                });
               }
               return created;
             }}
@@ -182,21 +253,54 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <label className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
               Client
-              <select value={selectedClientId} onChange={(e) => { setSelectedClientId(e.target.value); setSelectedTaskId(null); void navigate({ to: "/workboard", search: { view: "manager", taskId: undefined } }); }} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none">
+              <select
+                value={selectedClientId}
+                onChange={(e) => {
+                  setSelectedClientId(e.target.value);
+                  setSelectedTaskId(null);
+                  void navigate({
+                    to: "/workboard",
+                    search: { view: "manager", taskId: undefined },
+                  });
+                }}
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+              >
                 <option value="">Pilih client</option>
-                {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
               Task
-              <select value={selectedTask?.id ?? ""} onChange={(e) => { setSelectedTaskId(e.target.value || null); void navigate({ to: "/workboard", search: { view: "manager", taskId: e.target.value || undefined } }); }} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none">
+              <select
+                value={selectedTask?.id ?? ""}
+                onChange={(e) => {
+                  setSelectedTaskId(e.target.value || null);
+                  void navigate({
+                    to: "/workboard",
+                    search: { view: "manager", taskId: e.target.value || undefined },
+                  });
+                }}
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+              >
                 <option value="">Pilih task</option>
-                {boardTasks.filter((task) => !selectedClientId || task.client_id === selectedClientId).map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+                {boardTasks
+                  .filter((task) => !selectedClientId || task.client_id === selectedClientId)
+                  .map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {task.title}
+                    </option>
+                  ))}
               </select>
             </label>
           </div>
           {loading && !clients.length ? (
-            <div className={cn(surface, "p-10 text-center text-sm text-muted-foreground")}>Menghubungkan ke Supabase…</div>
+            <div className={cn(surface, "p-10 text-center text-sm text-muted-foreground")}>
+              Menghubungkan ke Supabase…
+            </div>
           ) : selectedTask ? (
             <GraphicWorkspace
               clients={clients}
@@ -213,7 +317,8 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
             />
           ) : (
             <div className={cn(surface, "p-10 text-center text-sm text-muted-foreground")}>
-              Pilih task untuk membuka Graphic Workspace. Kamu juga bisa memilih kartu di Task Board / Kanban.
+              Pilih task untuk membuka Graphic Workspace. Kamu juga bisa memilih kartu di Task Board
+              / Kanban.
             </div>
           )}
         </div>
@@ -246,9 +351,13 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
             <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3.5 sm:px-5">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-foreground">Aktivitas terbaru</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Riwayat aktivitas client dari Supabase</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Riwayat aktivitas client dari Supabase
+                </p>
               </div>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{latestActivities.length} terbaru</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {latestActivities.length} terbaru
+              </span>
             </header>
             {latestActivities.length ? (
               <ul className="divide-y divide-border">
@@ -258,16 +367,26 @@ export function WorkboardContent({ section = "board", taskId }: { section?: Work
                     <li key={activity.id} className="min-w-0 px-4 py-3 sm:px-5">
                       <div className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
                         <p className="text-sm font-medium text-foreground">{activity.title}</p>
-                        <time className="shrink-0 text-xs tabular-nums text-muted-foreground">{new Date(activity.occurred_at).toLocaleString("id-ID")}</time>
+                        <time className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {new Date(activity.occurred_at).toLocaleString("id-ID")}
+                        </time>
                       </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{client?.name ?? "Client"} · {activity.event_type}</p>
-                      {activity.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{activity.description}</p>}
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {client?.name ?? "Client"} · {activity.event_type}
+                      </p>
+                      {activity.description && (
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          {activity.description}
+                        </p>
+                      )}
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Belum ada aktivitas yang tercatat.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Belum ada aktivitas yang tercatat.
+              </p>
             )}
           </section>
         </div>

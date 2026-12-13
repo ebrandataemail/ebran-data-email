@@ -10,14 +10,18 @@ const cors = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const redirect = (url: string) => new Response(null, { status: 302, headers: { ...cors, Location: url } });
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+const redirect = (url: string) =>
+  new Response(null, { status: 302, headers: { ...cors, Location: url } });
 const enc = new TextEncoder();
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const unb64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const unb64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
-  return [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
 };
 const key = async () => {
   const raw = Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEY");
@@ -28,13 +32,21 @@ const key = async () => {
 };
 const encrypt = async (plain: string) => {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(), enc.encode(plain));
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    await key(),
+    enc.encode(plain),
+  );
   return `v1.${b64(iv)}.${b64(new Uint8Array(cipher))}`;
 };
 const decrypt = async (value: string) => {
   const [version, iv, cipher] = value.split(".");
   if (version !== "v1" || !iv || !cipher) throw new Error("Format token tersimpan tidak valid.");
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await key(), unb64(cipher));
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: unb64(iv) },
+    await key(),
+    unb64(cipher),
+  );
   return new TextDecoder().decode(plain);
 };
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -42,11 +54,15 @@ const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || 
 const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
 const anonKey = publishableKeys.default || Deno.env.get("SUPABASE_ANON_KEY") || "";
 const serviceKey = secretKeys.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = createClient(supabaseUrl, serviceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 const clientId = Deno.env.get("GOOGLE_CLIENT_ID") || "";
 const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET") || "";
-const redirectUri = Deno.env.get("GOOGLE_REDIRECT_URI") || `${supabaseUrl}/functions/v1/gmail-oauth`;
-const scope = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email openid";
+const redirectUri =
+  Deno.env.get("GOOGLE_REDIRECT_URI") || `${supabaseUrl}/functions/v1/gmail-oauth`;
+const scope =
+  "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/userinfo.email openid";
 const accountUrl = (status?: string) => {
   const target = new URL("/accounts", appOrigin || supabaseUrl);
   if (status) target.searchParams.set("gmail", status);
@@ -61,159 +77,290 @@ const withGmailStatus = (base: string, status: string) => {
 async function requireUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !anonKey) throw new Error("Sesi login tidak ditemukan.");
-  const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const authClient = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data, error } = await authClient.auth.getUser(token);
   if (error || !data.user) throw new Error("Sesi login tidak valid atau sudah berakhir.");
   return data.user;
 }
 function decodeBase64Url(value: string) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  return new TextDecoder().decode(Uint8Array.from(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")), c => c.charCodeAt(0)));
+  return new TextDecoder().decode(
+    Uint8Array.from(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")), (c) =>
+      c.charCodeAt(0),
+    ),
+  );
 }
 function findText(payload: any): string {
   if (!payload) return "";
   let result = "";
   if (payload.mimeType === "text/plain" && payload.body?.data) {
-    try { result += decodeBase64Url(payload.body.data) + "\n"; } catch { /* ignore malformed MIME part */ }
+    try {
+      result += decodeBase64Url(payload.body.data) + "\n";
+    } catch {
+      /* ignore malformed MIME part */
+    }
   } else if (payload.mimeType === "text/html" && payload.body?.data) {
     try {
       const html = decodeBase64Url(payload.body.data);
-      const plain = html.replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
-        .replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
-        .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#39;/gi, "'").replace(/&quot;/gi, '"');
-      result += plain + "\n";    } catch { /* ignore malformed HTML part */ }
+      const plain = html
+        .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/&#39;/gi, "'")
+        .replace(/&quot;/gi, '"');
+      result += plain + "\n";
+    } catch {
+      /* ignore malformed HTML part */
+    }
   }
   for (const part of payload.parts || []) result += findText(part);
   return result.slice(0, 30000);
 }
 function detectCode(text: string): string | null {
-  const labeled = text.match(/(?:verification|verify|security|one[- ]time|otp|code|kode|passcode)[^\d]{0,32}(\d{4,8})/i);
+  const labeled = text.match(
+    /(?:verification|verify|security|one[- ]time|otp|code|kode|passcode)[^\d]{0,32}(\d{4,8})/i,
+  );
   if (labeled) return labeled[1];
   const generic = text.match(/(?:^|\D)(\d{6})(?:\D|$)/);
   return generic?.[1] || null;
 }
 async function refreshAccessToken(refreshToken: string) {
   const body = new URLSearchParams({
-    client_id: clientId, client_secret: clientSecret,
-    refresh_token: refreshToken, grant_type: "refresh_token",
+    client_id: clientId,
+    client_secret: clientSecret,
+    refresh_token: refreshToken,
+    grant_type: "refresh_token",
   });
   const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Google meminta akun Gmail dihubungkan ulang.");
+  if (!response.ok || !data.access_token)
+    throw new Error("Google meminta akun Gmail dihubungkan ulang.");
   return data.access_token as string;
 }
 
-
 async function syncGmailAutomationRules(userId: string | null, requestedAccountId = "") {
-  const query = admin.from("task_automation_rules")
+  const query = admin
+    .from("task_automation_rules")
     .select("id,name,user_id,trigger_config,last_checked_at")
-    .eq("source_type", "gmail").eq("enabled", true);
+    .eq("source_type", "gmail")
+    .eq("enabled", true);
   if (userId) query.eq("user_id", userId);
   const { data: rules, error: rulesError } = await query;
   if (rulesError) throw rulesError;
-  const matchingRules = (rules || []).filter((rule: any) =>
-    (!requestedAccountId || rule.trigger_config?.emailAccountId === requestedAccountId));
-  const accountKeys = [...new Set(matchingRules.map((rule: any) =>
-    String(rule.user_id) + ":" + String(rule.trigger_config?.emailAccountId || "")).filter((key: string) => !key.endsWith(":")))];
-  let scanned = 0, imported = 0, ignored = 0, duplicates = 0, reauthRequired = 0;
+  const matchingRules = (rules || []).filter(
+    (rule: any) =>
+      !requestedAccountId || rule.trigger_config?.emailAccountId === requestedAccountId,
+  );
+  const accountKeys = [
+    ...new Set(
+      matchingRules
+        .map(
+          (rule: any) =>
+            String(rule.user_id) + ":" + String(rule.trigger_config?.emailAccountId || ""),
+        )
+        .filter((key: string) => !key.endsWith(":")),
+    ),
+  ];
+  let scanned = 0,
+    imported = 0,
+    ignored = 0,
+    duplicates = 0,
+    reauthRequired = 0;
   const now = new Date();
   for (const accountKey of accountKeys) {
     const [ownerId, accountId] = accountKey.split(":");
-    const { data: account } = await admin.from("email_accounts").select("id,email")
-      .eq("id", accountId).eq("user_id", ownerId).maybeSingle();
+    const { data: account } = await admin
+      .from("email_accounts")
+      .select("id,email")
+      .eq("id", accountId)
+      .eq("user_id", ownerId)
+      .maybeSingle();
     if (!account) continue;
-    const { data: connection } = await admin.from("gmail_mailbox_connections")
-      .select("google_email,refresh_token_ciphertext,status").eq("email_account_id", accountId)
-      .eq("user_id", ownerId).maybeSingle();
+    const { data: connection } = await admin
+      .from("gmail_mailbox_connections")
+      .select("google_email,refresh_token_ciphertext,status")
+      .eq("email_account_id", accountId)
+      .eq("user_id", ownerId)
+      .maybeSingle();
     if (!connection || connection.status !== "connected") continue;
     let accessToken: string;
     try {
       accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
     } catch {
-      await admin.from("gmail_mailbox_connections").update({ status: "reauth_required", updated_at: now.toISOString() })
-        .eq("email_account_id", accountId).eq("user_id", ownerId);
+      await admin
+        .from("gmail_mailbox_connections")
+        .update({ status: "reauth_required", updated_at: now.toISOString() })
+        .eq("email_account_id", accountId)
+        .eq("user_id", ownerId);
       reauthRequired++;
       continue;
     }
-    for (const rule of matchingRules.filter((item: any) =>
-      item.user_id === ownerId && item.trigger_config?.emailAccountId === accountId)) {
+    for (const rule of matchingRules.filter(
+      (item: any) => item.user_id === ownerId && item.trigger_config?.emailAccountId === accountId,
+    )) {
       const config = rule.trigger_config || {};
-      const cursor = rule.last_checked_at ? new Date(rule.last_checked_at).getTime() : now.getTime() - 10 * 60_000;
+      const cursor = rule.last_checked_at
+        ? new Date(rule.last_checked_at).getTime()
+        : now.getTime() - 10 * 60_000;
       const afterSeconds = Math.max(0, Math.floor((cursor - 60_000) / 1000));
-      const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&labelIds=INBOX&q=after:" + afterSeconds, {
-        headers: { Authorization: "Bearer " + accessToken },
-      });
+      const listResponse = await fetch(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&labelIds=INBOX&q=after:" +
+          afterSeconds,
+        {
+          headers: { Authorization: "Bearer " + accessToken },
+        },
+      );
       const list = await listResponse.json();
-      if (!listResponse.ok) throw new Error("Gagal memeriksa inbox Gmail untuk aturan " + rule.name + ".");
+      if (!listResponse.ok)
+        throw new Error("Gagal memeriksa inbox Gmail untuk aturan " + rule.name + ".");
       let ruleImported = 0;
       for (const listed of list.messages || []) {
         scanned++;
-        const messageResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + listed.id + "?format=full", {
-          headers: { Authorization: "Bearer " + accessToken },
-        });
+        const messageResponse = await fetch(
+          "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + listed.id + "?format=full",
+          {
+            headers: { Authorization: "Bearer " + accessToken },
+          },
+        );
         const message = await messageResponse.json();
         if (!messageResponse.ok) continue;
         const headers = message.payload?.headers || [];
-        const getHeader = (name: string) => headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
+        const getHeader = (name: string) =>
+          headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
         const from = String(getHeader("From"));
         const subject = String(getHeader("Subject") || "(Tanpa subjek)");
-        const bodyText = [message.snippet || "", findText(message.payload)].filter(Boolean).join("\n").slice(0, 24000);
-        const haystacks = { subject: subject.toLowerCase(), sender: from.toLowerCase(), body: bodyText.toLowerCase() };
+        const bodyText = [message.snippet || "", findText(message.payload)]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 24000);
+        const haystacks = {
+          subject: subject.toLowerCase(),
+          sender: from.toLowerCase(),
+          body: bodyText.toLowerCase(),
+        };
         const positive = [
-          ...(Array.isArray(config.subjectIncludes) ? config.subjectIncludes.map((v: string) => [haystacks.subject, String(v).toLowerCase()]) : []),
-          ...(Array.isArray(config.senderIncludes) ? config.senderIncludes.map((v: string) => [haystacks.sender, String(v).toLowerCase()]) : []),
-          ...(Array.isArray(config.bodyIncludes) ? config.bodyIncludes.map((v: string) => [haystacks.body, String(v).toLowerCase()]) : []),
+          ...(Array.isArray(config.subjectIncludes)
+            ? config.subjectIncludes.map((v: string) => [
+                haystacks.subject,
+                String(v).toLowerCase(),
+              ])
+            : []),
+          ...(Array.isArray(config.senderIncludes)
+            ? config.senderIncludes.map((v: string) => [haystacks.sender, String(v).toLowerCase()])
+            : []),
+          ...(Array.isArray(config.bodyIncludes)
+            ? config.bodyIncludes.map((v: string) => [haystacks.body, String(v).toLowerCase()])
+            : []),
         ].filter((pair: string[]) => pair[1].trim());
         const negative = [
-          ...(Array.isArray(config.subjectExcludes) ? config.subjectExcludes.map((v: string) => [haystacks.subject, String(v).toLowerCase()]) : []),
-          ...(Array.isArray(config.senderExcludes) ? config.senderExcludes.map((v: string) => [haystacks.sender, String(v).toLowerCase()]) : []),
-          ...(Array.isArray(config.bodyExcludes) ? config.bodyExcludes.map((v: string) => [haystacks.body, String(v).toLowerCase()]) : []),
+          ...(Array.isArray(config.subjectExcludes)
+            ? config.subjectExcludes.map((v: string) => [
+                haystacks.subject,
+                String(v).toLowerCase(),
+              ])
+            : []),
+          ...(Array.isArray(config.senderExcludes)
+            ? config.senderExcludes.map((v: string) => [haystacks.sender, String(v).toLowerCase()])
+            : []),
+          ...(Array.isArray(config.bodyExcludes)
+            ? config.bodyExcludes.map((v: string) => [haystacks.body, String(v).toLowerCase()])
+            : []),
         ].filter((pair: string[]) => pair[1].trim());
-        const positiveMatch = config.matchMode === "all"
-          ? positive.length > 0 && positive.every((pair: string[]) => pair[0].includes(pair[1].trim()))
-          : positive.some((pair: string[]) => pair[0].includes(pair[1].trim()));
-        if (!positiveMatch || negative.some((pair: string[]) => pair[0].includes(pair[1].trim()))) { ignored++; continue; }
+        const positiveMatch =
+          config.matchMode === "all"
+            ? positive.length > 0 &&
+              positive.every((pair: string[]) => pair[0].includes(pair[1].trim()))
+            : positive.some((pair: string[]) => pair[0].includes(pair[1].trim()));
+        if (!positiveMatch || negative.some((pair: string[]) => pair[0].includes(pair[1].trim()))) {
+          ignored++;
+          continue;
+        }
 
-        const { data: existingSource } = await admin.from("task_intake_sources").select("id")
-          .eq("user_id", ownerId).contains("metadata", { gmail_message_id: message.id, email_account_id: accountId }).maybeSingle();
-        if (existingSource) { duplicates++; continue; }
+        const { data: existingSource } = await admin
+          .from("task_intake_sources")
+          .select("id")
+          .eq("user_id", ownerId)
+          .contains("metadata", { gmail_message_id: message.id, email_account_id: accountId })
+          .maybeSingle();
+        if (existingSource) {
+          duplicates++;
+          continue;
+        }
         const clientId = String(config.clientId || "");
         const projectId = config.projectId ? String(config.projectId) : null;
         if (!clientId) continue;
-        const receivedAt = message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null;
-        const { data: source, error: sourceError } = await admin.from("task_intake_sources").insert({
-          user_id: ownerId, client_id: clientId, project_id: projectId, source_type: "email",
-          source_label: "Gmail Otomatis · " + from + " · " + subject,
-          source_uri: "https://mail.google.com/mail/u/0/#all/" + message.id,
-          extracted_text: ["Email masuk (aturan otomatis: " + rule.name + ")", "Dari: " + from,
-            "Subjek: " + subject, "Tanggal: " + (receivedAt || "Tidak diketahui"), "", bodyText].join("\n"),
-          metadata: { integration_source: "gmail", gmail_message_id: message.id,
-            gmail_thread_id: message.threadId || null, email_account_id: accountId,
-            automation_rule_id: rule.id, automation_rule_name: rule.name },
-          status: "received",
-        }).select("id").single();
+        const receivedAt = message.internalDate
+          ? new Date(Number(message.internalDate)).toISOString()
+          : null;
+        const { data: source, error: sourceError } = await admin
+          .from("task_intake_sources")
+          .insert({
+            user_id: ownerId,
+            client_id: clientId,
+            project_id: projectId,
+            source_type: "email",
+            source_label: "Gmail Otomatis · " + from + " · " + subject,
+            source_uri: "https://mail.google.com/mail/u/0/#all/" + message.id,
+            extracted_text: [
+              "Email masuk (aturan otomatis: " + rule.name + ")",
+              "Dari: " + from,
+              "Subjek: " + subject,
+              "Tanggal: " + (receivedAt || "Tidak diketahui"),
+              "",
+              bodyText,
+            ].join("\n"),
+            metadata: {
+              integration_source: "gmail",
+              gmail_message_id: message.id,
+              gmail_thread_id: message.threadId || null,
+              email_account_id: accountId,
+              automation_rule_id: rule.id,
+              automation_rule_name: rule.name,
+            },
+            status: "received",
+          })
+          .select("id")
+          .single();
         if (sourceError || !source) {
           if (sourceError?.code === "23505") duplicates++;
           continue;
         }
         const { error: runError } = await admin.from("task_generation_runs").insert({
-          user_id: ownerId, source_id: source.id, status: "queued", prompt_version: "task-generator-v1",
+          user_id: ownerId,
+          source_id: source.id,
+          status: "queued",
+          prompt_version: "task-generator-v1",
         });
         if (runError) {
           await admin.from("task_intake_sources").update({ status: "failed" }).eq("id", source.id);
           continue;
         }
-        imported++; ruleImported++;
+        imported++;
+        ruleImported++;
       }
-      await admin.from("task_automation_rules").update({
-        last_checked_at: now.toISOString(),
-        ...(ruleImported ? { last_triggered_at: now.toISOString() } : {}),
-      }).eq("id", rule.id).eq("user_id", ownerId);
+      await admin
+        .from("task_automation_rules")
+        .update({
+          last_checked_at: now.toISOString(),
+          ...(ruleImported ? { last_triggered_at: now.toISOString() } : {}),
+        })
+        .eq("id", rule.id)
+        .eq("user_id", ownerId);
     }
-    await admin.from("gmail_mailbox_connections").update({ last_checked_at: now.toISOString(), updated_at: now.toISOString() })
-      .eq("email_account_id", accountId).eq("user_id", ownerId);
+    await admin
+      .from("gmail_mailbox_connections")
+      .update({ last_checked_at: now.toISOString(), updated_at: now.toISOString() })
+      .eq("email_account_id", accountId)
+      .eq("user_id", ownerId);
   }
   return { ok: true, scanned, imported, ignored, duplicates, reauthRequired };
 }
@@ -221,14 +368,22 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
-  const isCallback = req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("state"));
+  const isCallback =
+    req.method === "GET" &&
+    (url.searchParams.has("code") ||
+      url.searchParams.has("error") ||
+      url.searchParams.has("state"));
   try {
     if (isCallback) {
       const state = url.searchParams.get("state") || "";
       if (!state) return redirect(accountUrl("oauth_error"));
       const stateHash = await sha256(state);
-      const { data: pending, error: stateError } = await admin.from("gmail_oauth_states")
-        .select("*").eq("state_hash", stateHash).gt("expires_at", new Date().toISOString()).maybeSingle();
+      const { data: pending, error: stateError } = await admin
+        .from("gmail_oauth_states")
+        .select("*")
+        .eq("state_hash", stateHash)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
       if (stateError || !pending) return redirect(accountUrl("state_expired"));
       let returnTo = accountUrl();
       try {
@@ -242,33 +397,61 @@ Deno.serve(async (req) => {
       const code = url.searchParams.get("code");
       if (!code) return redirect(withGmailStatus(returnTo, "oauth_error"));
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code",
+        }),
       });
       const tokens = await tokenResponse.json();
-      if (!tokenResponse.ok || !tokens.access_token) return redirect(withGmailStatus(returnTo, "token_error"));
+      if (!tokenResponse.ok || !tokens.access_token)
+        return redirect(withGmailStatus(returnTo, "token_error"));
       const profileResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: `Bearer ${tokens.access_token}` },
       });
       const profile = await profileResponse.json();
-      const { data: account } = await admin.from("email_accounts").select("id,email,user_id")
-        .eq("id", pending.email_account_id).eq("user_id", pending.user_id).maybeSingle();
-      if (!account || String(account.email).toLowerCase() !== String(profile.email || "").toLowerCase()) {
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id,email,user_id")
+        .eq("id", pending.email_account_id)
+        .eq("user_id", pending.user_id)
+        .maybeSingle();
+      if (
+        !account ||
+        String(account.email).toLowerCase() !== String(profile.email || "").toLowerCase()
+      ) {
         return redirect(withGmailStatus(returnTo, "email_mismatch"));
       }
       let refreshCipher = "";
       if (tokens.refresh_token) refreshCipher = await encrypt(tokens.refresh_token);
       else {
-        const { data: previous } = await admin.from("gmail_mailbox_connections")
-          .select("refresh_token_ciphertext").eq("email_account_id", account.id).eq("user_id", account.user_id).maybeSingle();
-        if (!previous?.refresh_token_ciphertext) return redirect(withGmailStatus(returnTo, "reauth_required"));
+        const { data: previous } = await admin
+          .from("gmail_mailbox_connections")
+          .select("refresh_token_ciphertext")
+          .eq("email_account_id", account.id)
+          .eq("user_id", account.user_id)
+          .maybeSingle();
+        if (!previous?.refresh_token_ciphertext)
+          return redirect(withGmailStatus(returnTo, "reauth_required"));
         refreshCipher = previous.refresh_token_ciphertext;
       }
-      const { error: saveError } = await admin.from("gmail_mailbox_connections").upsert({
-        user_id: account.user_id, email_account_id: account.id, google_email: profile.email,
-        google_subject: profile.sub || null, refresh_token_ciphertext: refreshCipher,
-        scopes: String(tokens.scope || scope).split(" "), status: "connected", updated_at: new Date().toISOString(),
-      }, { onConflict: "email_account_id" });
+      const { error: saveError } = await admin.from("gmail_mailbox_connections").upsert(
+        {
+          user_id: account.user_id,
+          email_account_id: account.id,
+          google_email: profile.email,
+          google_subject: profile.sub || null,
+          refresh_token_ciphertext: refreshCipher,
+          scopes: String(tokens.scope || scope).split(" "),
+          status: "connected",
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "email_account_id" },
+      );
       if (saveError) return redirect(withGmailStatus(returnTo, "save_error"));
       return redirect(withGmailStatus(returnTo, "connected"));
     }
@@ -277,42 +460,73 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
     if (action === "scheduled-task-auto-sync") {
-      const supplied = req.headers.get("apikey") || req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
-      if (!serviceKey || supplied !== serviceKey) return json({ error: "Unauthorized scheduled Gmail sync." }, 401);
+      const supplied =
+        req.headers.get("apikey") ||
+        req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ||
+        "";
+      if (!serviceKey || supplied !== serviceKey)
+        return json({ error: "Unauthorized scheduled Gmail sync." }, 401);
       return json(await syncGmailAutomationRules(null));
     }
     const user = await requireUser(req);
 
     if (action === "connect") {
-      if (!appOrigin) return json({ error: "APP_URL belum dikonfigurasi ke domain aplikasi produksi." }, 503);
-      if (!clientId || !clientSecret) return json({ error: "Google OAuth belum dikonfigurasi." }, 503);
+      if (!appOrigin)
+        return json({ error: "APP_URL belum dikonfigurasi ke domain aplikasi produksi." }, 503);
+      if (!clientId || !clientSecret)
+        return json({ error: "Google OAuth belum dikonfigurasi." }, 503);
       const accountId = String(body.emailAccountId || "");
-      const { data: account } = await admin.from("email_accounts").select("id,email,user_id,provider")
-        .eq("id", accountId).eq("user_id", user.id).maybeSingle();
-      if (!account) return json({ error: "Akun email tidak ditemukan atau bukan milik Anda." }, 404);
-      const state = b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id,email,user_id,provider")
+        .eq("id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!account)
+        return json({ error: "Akun email tidak ditemukan atau bukan milik Anda." }, 404);
+      const state = b64(crypto.getRandomValues(new Uint8Array(32)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
       const redirectAfter = accountUrl();
       const { error } = await admin.from("gmail_oauth_states").insert({
-        state_hash: await sha256(state), user_id: user.id, email_account_id: account.id,
-        redirect_after: redirectAfter, expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+        state_hash: await sha256(state),
+        user_id: user.id,
+        email_account_id: account.id,
+        redirect_after: redirectAfter,
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
       });
       if (error) return json({ error: "Tidak dapat memulai koneksi Gmail." }, 500);
       const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
       authUrl.search = new URLSearchParams({
-        client_id: clientId, redirect_uri: redirectUri, response_type: "code",
-        scope, access_type: "offline", prompt: "select_account consent", include_granted_scopes: "true",
-        state, login_hint: account.email,
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope,
+        access_type: "offline",
+        prompt: "select_account consent",
+        include_granted_scopes: "true",
+        state,
+        login_hint: account.email,
       }).toString();
       return json({ authorizationUrl: authUrl.toString() });
     }
 
     if (action === "status") {
       const accountId = String(body.emailAccountId || "");
-      const { data: account } = await admin.from("email_accounts").select("id")
-        .eq("id", accountId).eq("user_id", user.id).maybeSingle();
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id")
+        .eq("id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       if (!account) return json({ error: "Akun email tidak ditemukan." }, 404);
-      const { data: connection } = await admin.from("gmail_mailbox_connections")
-        .select("google_email,status,last_checked_at").eq("email_account_id", accountId).eq("user_id", user.id).maybeSingle();
+      const { data: connection } = await admin
+        .from("gmail_mailbox_connections")
+        .select("google_email,status,last_checked_at")
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       return json({
         connected: connection?.status === "connected",
         status: connection?.status || "disconnected",
@@ -323,44 +537,72 @@ Deno.serve(async (req) => {
 
     if (action === "latest") {
       const accountId = String(body.emailAccountId || "");
-      const { data: account } = await admin.from("email_accounts").select("id,email,user_id")
-        .eq("id", accountId).eq("user_id", user.id).maybeSingle();
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id,email,user_id")
+        .eq("id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       if (!account) return json({ error: "Akun email tidak ditemukan." }, 404);
-      const { data: connection } = await admin.from("gmail_mailbox_connections")
-        .select("google_email,refresh_token_ciphertext,status").eq("email_account_id", accountId).eq("user_id", user.id).maybeSingle();
-      if (!connection || connection.status !== "connected") return json({ error: "Gmail belum terhubung." }, 409);
+      const { data: connection } = await admin
+        .from("gmail_mailbox_connections")
+        .select("google_email,refresh_token_ciphertext,status")
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!connection || connection.status !== "connected")
+        return json({ error: "Gmail belum terhubung." }, 409);
       let accessToken: string;
       try {
         accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
       } catch {
-        await admin.from("gmail_mailbox_connections")
+        await admin
+          .from("gmail_mailbox_connections")
           .update({ status: "reauth_required", updated_at: new Date().toISOString() })
-          .eq("email_account_id", accountId).eq("user_id", user.id);
-        return json({ error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun Gmail ini." }, 409);
+          .eq("email_account_id", accountId)
+          .eq("user_id", user.id);
+        return json(
+          { error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun Gmail ini." },
+          409,
+        );
       }
-      const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1&labelIds=INBOX", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const listResponse = await fetch(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1&labelIds=INBOX",
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
       const list = await listResponse.json();
       if (!listResponse.ok) throw new Error("Gagal mengambil email terbaru dari Gmail.");
-      if (!list.messages?.length) return json({ message: null, connectedEmail: connection.google_email });
-      const messageResponse = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${list.messages[0].id}?format=full`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      if (!list.messages?.length)
+        return json({ message: null, connectedEmail: connection.google_email });
+      const messageResponse = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${list.messages[0].id}?format=full`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
       const message = await messageResponse.json();
       if (!messageResponse.ok) throw new Error("Gagal membaca metadata email terbaru.");
       const headers = message.payload?.headers || [];
-      const getHeader = (name: string) => headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
+      const getHeader = (name: string) =>
+        headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
       const text = [message.snippet || "", findText(message.payload)].join("\n");
       const code = detectCode(text);
-      await admin.from("gmail_mailbox_connections")
+      await admin
+        .from("gmail_mailbox_connections")
         .update({ last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq("email_account_id", accountId).eq("user_id", user.id);
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id);
       return json({
         connectedEmail: connection.google_email,
         message: {
-          id: message.id, from: getHeader("From"), subject: getHeader("Subject"),
-          receivedAt: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null,
+          id: message.id,
+          from: getHeader("From"),
+          subject: getHeader("Subject"),
+          receivedAt: message.internalDate
+            ? new Date(Number(message.internalDate)).toISOString()
+            : null,
           verificationCode: code,
           codeDetected: Boolean(code),
         },
@@ -371,62 +613,126 @@ Deno.serve(async (req) => {
       const accountId = String(body.emailAccountId || "");
       const clientId = String(body.clientId || "");
       const projectId = body.projectId ? String(body.projectId) : null;
-      const { data: account } = await admin.from("email_accounts").select("id,email,user_id")
-        .eq("id", accountId).eq("user_id", user.id).maybeSingle();
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id,email,user_id")
+        .eq("id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       if (!account) return json({ error: "Akun email tidak ditemukan." }, 404);
-      const { data: client } = await admin.from("clients").select("id")
-        .eq("id", clientId).eq("user_id", user.id).maybeSingle();
+      const { data: client } = await admin
+        .from("clients")
+        .select("id")
+        .eq("id", clientId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       if (!client) return json({ error: "Client tidak ditemukan atau akses ditolak." }, 404);
       if (projectId) {
-        const { data: project } = await admin.from("projects").select("id")
-          .eq("id", projectId).eq("client_id", clientId).eq("user_id", user.id).maybeSingle();
+        const { data: project } = await admin
+          .from("projects")
+          .select("id")
+          .eq("id", projectId)
+          .eq("client_id", clientId)
+          .eq("user_id", user.id)
+          .maybeSingle();
         if (!project) return json({ error: "Project tidak termasuk client yang dipilih." }, 400);
       }
-      const { data: connection } = await admin.from("gmail_mailbox_connections")
-        .select("google_email,refresh_token_ciphertext,status").eq("email_account_id", accountId)
-        .eq("user_id", user.id).maybeSingle();
-      if (!connection || connection.status !== "connected") return json({ error: "Gmail belum terhubung. Hubungkan akun terlebih dahulu." }, 409);
+      const { data: connection } = await admin
+        .from("gmail_mailbox_connections")
+        .select("google_email,refresh_token_ciphertext,status")
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!connection || connection.status !== "connected")
+        return json({ error: "Gmail belum terhubung. Hubungkan akun terlebih dahulu." }, 409);
       let accessToken: string;
       try {
         accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
       } catch {
-        await admin.from("gmail_mailbox_connections").update({ status: "reauth_required", updated_at: new Date().toISOString() })
-          .eq("email_account_id", accountId).eq("user_id", user.id);
-        return json({ error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun ini." }, 409);
+        await admin
+          .from("gmail_mailbox_connections")
+          .update({ status: "reauth_required", updated_at: new Date().toISOString() })
+          .eq("email_account_id", accountId)
+          .eq("user_id", user.id);
+        return json(
+          { error: "Sesi Gmail kedaluwarsa atau dicabut. Hubungkan ulang akun ini." },
+          409,
+        );
       }
-      const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=newer_than:14d", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const listResponse = await fetch(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=newer_than:14d",
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
       const list = await listResponse.json();
       if (!listResponse.ok) throw new Error("Gagal mengambil daftar email Gmail.");
       let queued = 0;
       let skipped = 0;
       for (const listed of list.messages || []) {
-        const messageResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + listed.id + "?format=full", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        const messageResponse = await fetch(
+          "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + listed.id + "?format=full",
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
         const message = await messageResponse.json();
         if (!messageResponse.ok) continue;
-        const { data: duplicate } = await admin.from("task_intake_sources").select("id")
-          .eq("user_id", user.id).contains("metadata", { gmail_message_id: message.id }).maybeSingle();
-        if (duplicate) { skipped++; continue; }
+        const { data: duplicate } = await admin
+          .from("task_intake_sources")
+          .select("id")
+          .eq("user_id", user.id)
+          .contains("metadata", { gmail_message_id: message.id })
+          .maybeSingle();
+        if (duplicate) {
+          skipped++;
+          continue;
+        }
         const headers = message.payload?.headers || [];
-        const getHeader = (name: string) => headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
+        const getHeader = (name: string) =>
+          headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
         const from = getHeader("From");
         const subject = getHeader("Subject") || "(Tanpa subjek)";
-        const bodyText = [message.snippet || "", findText(message.payload)].filter(Boolean).join("\n").slice(0, 24000);
-        const receivedAt = message.internalDate ? new Date(Number(message.internalDate)).toISOString() : null;
-        const { data: source, error: sourceError } = await admin.from("task_intake_sources").insert({
-          user_id: user.id, client_id: clientId, project_id: projectId, source_type: "email",
-          source_label: "Gmail · " + from + " · " + subject,
-          source_uri: "https://mail.google.com/mail/u/0/#all/" + message.id,
-          extracted_text: ["Email masuk", "Dari: " + from, "Subjek: " + subject, "Tanggal: " + (receivedAt || "Tidak diketahui"), "", bodyText].join("\n"),
-          metadata: { integration_source: "gmail", gmail_message_id: message.id, gmail_thread_id: message.threadId || null, email_account_id: accountId },
-          status: "received",
-        }).select("id").single();
+        const bodyText = [message.snippet || "", findText(message.payload)]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 24000);
+        const receivedAt = message.internalDate
+          ? new Date(Number(message.internalDate)).toISOString()
+          : null;
+        const { data: source, error: sourceError } = await admin
+          .from("task_intake_sources")
+          .insert({
+            user_id: user.id,
+            client_id: clientId,
+            project_id: projectId,
+            source_type: "email",
+            source_label: "Gmail · " + from + " · " + subject,
+            source_uri: "https://mail.google.com/mail/u/0/#all/" + message.id,
+            extracted_text: [
+              "Email masuk",
+              "Dari: " + from,
+              "Subjek: " + subject,
+              "Tanggal: " + (receivedAt || "Tidak diketahui"),
+              "",
+              bodyText,
+            ].join("\n"),
+            metadata: {
+              integration_source: "gmail",
+              gmail_message_id: message.id,
+              gmail_thread_id: message.threadId || null,
+              email_account_id: accountId,
+            },
+            status: "received",
+          })
+          .select("id")
+          .single();
         if (sourceError || !source) continue;
         const { error: runError } = await admin.from("task_generation_runs").insert({
-          user_id: user.id, source_id: source.id, status: "queued", prompt_version: "task-generator-v1",
+          user_id: user.id,
+          source_id: source.id,
+          status: "queued",
+          prompt_version: "task-generator-v1",
         });
         if (runError) {
           await admin.from("task_intake_sources").update({ status: "failed" }).eq("id", source.id);
@@ -434,9 +740,17 @@ Deno.serve(async (req) => {
         }
         queued++;
       }
-      await admin.from("gmail_mailbox_connections").update({ last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq("email_account_id", accountId).eq("user_id", user.id);
-      return json({ connectedEmail: connection.google_email, queued, skipped, message: "Email baru masuk ke Inbox Integrasi Workboard." });
+      await admin
+        .from("gmail_mailbox_connections")
+        .update({ last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id);
+      return json({
+        connectedEmail: connection.google_email,
+        queued,
+        skipped,
+        message: "Email baru masuk ke Inbox Integrasi Workboard.",
+      });
     }
 
     if (action === "task-auto-sync") {
@@ -445,11 +759,18 @@ Deno.serve(async (req) => {
 
     if (action === "disconnect") {
       const accountId = String(body.emailAccountId || "");
-      const { data: account } = await admin.from("email_accounts").select("id")
-        .eq("id", accountId).eq("user_id", user.id).maybeSingle();
+      const { data: account } = await admin
+        .from("email_accounts")
+        .select("id")
+        .eq("id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
       if (!account) return json({ error: "Akun email tidak ditemukan." }, 404);
-      await admin.from("gmail_mailbox_connections").delete()
-        .eq("email_account_id", accountId).eq("user_id", user.id);
+      await admin
+        .from("gmail_mailbox_connections")
+        .delete()
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id);
       return json({ ok: true });
     }
     return json({ error: "Action tidak dikenal." }, 400);
