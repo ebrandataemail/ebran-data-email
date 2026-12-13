@@ -325,10 +325,10 @@ export function ClientDetailWorkspace({
   const getExtractionGroups = (extraction: DBRow) => {
     const missing = Array.isArray(extraction.quality_report?.missing_fields) ? extraction.quality_report.missing_fields : [];
     const normalized = extraction.normalized_data && typeof extraction.normalized_data === "object"
-      ? Object.keys(extraction.normalized_data).filter((key) => !["lines", "text_length"].includes(key))
+      ? Object.keys(extraction.normalized_data).filter((key) => !["lines", "text_length", "emails", "phones", "websites"].includes(key))
       : [];
-    const keys = missing.length ? missing : normalized;
-    return keys.map((key: unknown) => String(key));
+    // Checklist must cover all normalized information groups, not only fields OCR marked as missing.
+    return [...new Set([...normalized, ...missing.map((key: unknown) => String(key))])];
   };
   const allVerificationGroups = workflowExtractions.filter((extraction) => extraction.status === "completed").flatMap((extraction) => getExtractionGroups(extraction).map((key) => ({ extraction, key })));
   const allGroupsVerified = allVerificationGroups.length > 0 && allVerificationGroups.every(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key));
