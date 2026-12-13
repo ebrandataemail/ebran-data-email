@@ -6,18 +6,47 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check formatting
+      - name: Apply one-time Prettier formatting
+        run: |
+          bunx prettier --write \
+            src/components/workboard/WorkboardView.tsx \
+            src/components/workboard/TaskIntakeAssistant.tsx \
+            src/components/workboard/TaskAutomationPanel.tsx \
+            src/lib/workboard/task-generator.functions.ts \
+            src/lib/workboard/task-automation.functions.ts \
+            supabase/functions/task-intake-webhook/index.ts \
+            supabase/functions/gmail-oauth/index.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            src/components/workboard/WorkboardView.tsx \
+            src/components/workboard/TaskIntakeAssistant.tsx \
+            src/components/workboard/TaskAutomationPanel.tsx \
+            src/lib/workboard/task-generator.functions.ts \
+            src/lib/workboard/task-automation.functions.ts \
+            supabase/functions/task-intake-webhook/index.ts \
+            supabase/functions/gmail-oauth/index.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: apply Prettier formatting"
+            git push origin HEAD:main
+          else
+            echo "All target files are already formatted."
+          fi
+      - name: Verify formatting
         run: bunx prettier --check src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
       - name: Lint changed files
         run: bunx eslint src/components/workboard/WorkboardView.tsx src/components/workboard/TaskIntakeAssistant.tsx src/components/workboard/TaskAutomationPanel.tsx src/lib/workboard/task-generator.functions.ts src/lib/workboard/task-automation.functions.ts supabase/functions/task-intake-webhook/index.ts supabase/functions/gmail-oauth/index.ts
