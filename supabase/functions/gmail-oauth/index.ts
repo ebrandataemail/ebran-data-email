@@ -18,6 +18,8 @@ const redirect = (url: string) =>
   new Response(null, { status: 302, headers: { ...cors, Location: url } });
 const enc = new TextEncoder();
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const b64url = (bytes: Uint8Array) =>
+  b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 const unb64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
@@ -394,6 +396,8 @@ Deno.serve(async (req) => {
       }
       await admin.from("gmail_oauth_states").delete().eq("state_hash", stateHash);
       if (url.searchParams.get("error")) return redirect(withGmailStatus(returnTo, "denied"));
+      if (!pending.code_verifier)
+        return redirect(withGmailStatus(returnTo, "state_expired"));
       const code = url.searchParams.get("code");
       if (!code) return redirect(withGmailStatus(returnTo, "oauth_error"));
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -405,6 +409,7 @@ Deno.serve(async (req) => {
           client_secret: clientSecret,
           redirect_uri: redirectUri,
           grant_type: "authorization_code",
+          code_verifier: pending.code_verifier,
         }),
       });
       const tokens = await tokenResponse.json();
@@ -484,13 +489,14 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (!account)
         return json({ error: "Akun email tidak ditemukan atau bukan milik Anda." }, 404);
-      const state = b64(crypto.getRandomValues(new Uint8Array(32)))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/g, "");
+      const state = b64url(crypto.getRandomValues(new Uint8Array(32)));
+      const codeVerifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+      const challengeDigest = await crypto.subtle.digest("SHA-256", enc.encode(codeVerifier));
+      const codeChallenge = b64url(new Uint8Array(challengeDigest));
       const redirectAfter = accountUrl();
       const { error } = await admin.from("gmail_oauth_states").insert({
         state_hash: await sha256(state),
+        code_verifier: codeVerifier,
         user_id: user.id,
         email_account_id: account.id,
         redirect_after: redirectAfter,
@@ -507,6 +513,8 @@ Deno.serve(async (req) => {
         prompt: "select_account consent",
         include_granted_scopes: "true",
         state,
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
         login_hint: account.email,
       }).toString();
       return json({ authorizationUrl: authUrl.toString() });
@@ -766,12 +774,57 @@ Deno.serve(async (req) => {
         .eq("user_id", user.id)
         .maybeSingle();
       if (!account) return json({ error: "Akun email tidak ditemukan." }, 404);
-      await admin
+
+      const { data: connection, error: connectionError } = await admin
+        .from("gmail_mailbox_connections")
+        .select("refresh_token_ciphertext")
+        .eq("email_account_id", accountId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (connectionError)
+        return json({ error: "Tidak dapat membaca koneksi Gmail untuk diputus." }, 500);
+      if (!connection) return json({ ok: true, revoked: false });
+
+      let refreshToken: string;
+      try {
+        refreshToken = await decrypt(connection.refresh_token_ciphertext);
+      } catch {
+        return json(
+          { error: "Token Gmail tidak dapat dibuka. Koneksi lokal dipertahankan agar pencabutan dapat dicoba kembali." },
+          409,
+        );
+      }
+
+      let revokeResponse: Response;
+      try {
+        revokeResponse = await fetch("https://oauth2.googleapis.com/revoke", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ token: refreshToken }),
+        });
+      } catch {
+        return json(
+          { error: "Google tidak dapat dijangkau. Koneksi lokal dipertahankan; coba Disconnect kembali." },
+          502,
+        );
+      }
+      if (!revokeResponse.ok)
+        return json(
+          { error: "Google belum mengonfirmasi pencabutan akses. Koneksi lokal dipertahankan; coba lagi." },
+          502,
+        );
+
+      const { error: deleteError } = await admin
         .from("gmail_mailbox_connections")
         .delete()
         .eq("email_account_id", accountId)
         .eq("user_id", user.id);
-      return json({ ok: true });
+      if (deleteError)
+        return json(
+          { error: "Akses Google sudah dicabut, tetapi data koneksi lokal gagal dihapus. Silakan ulangi Disconnect." },
+          500,
+        );
+      return json({ ok: true, revoked: true });
     }
     return json({ error: "Action tidak dikenal." }, 400);
   } catch (error) {
