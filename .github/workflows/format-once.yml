@@ -1,0 +1,67 @@
+name: One-time Prettier formatting
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard against rerunning on the formatter commit
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        run: echo "Starting one-time formatting."
+
+      - name: Checkout repository
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Bun
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        run: bun install --frozen-lockfile
+
+      - name: Format the seven CI-blocking files
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        run: |
+          bunx prettier --write \
+            src/components/workboard/WorkboardView.tsx \
+            src/components/workboard/TaskIntakeAssistant.tsx \
+            src/components/workboard/TaskAutomationPanel.tsx \
+            src/lib/workboard/task-generator.functions.ts \
+            src/lib/workboard/task-automation.functions.ts \
+            supabase/functions/task-intake-webhook/index.ts \
+            supabase/functions/gmail-oauth/index.ts
+
+      - name: Commit formatted files and remove this workflow
+        if: github.event.head_commit.message != 'chore: apply Prettier formatting'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            src/components/workboard/WorkboardView.tsx \
+            src/components/workboard/TaskIntakeAssistant.tsx \
+            src/components/workboard/TaskAutomationPanel.tsx \
+            src/lib/workboard/task-generator.functions.ts \
+            src/lib/workboard/task-automation.functions.ts \
+            supabase/functions/task-intake-webhook/index.ts \
+            supabase/functions/gmail-oauth/index.ts
+          git rm .github/workflows/format-once.yml
+          if git diff --cached --quiet; then
+            echo "No formatting changes were needed."
+            exit 0
+          fi
+          git commit -m "chore: apply Prettier formatting"
+          git push origin HEAD:main
