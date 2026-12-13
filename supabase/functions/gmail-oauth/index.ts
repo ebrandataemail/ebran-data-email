@@ -25,28 +25,103 @@ const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
   return [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
 };
-const key = async () => {
-  const raw = Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEY");
-  if (!raw) throw new Error("GMAIL_TOKEN_ENCRYPTION_KEY belum disetel.");
-  const bytes = unb64(raw);
-  if (bytes.length !== 32) throw new Error("GMAIL_TOKEN_ENCRYPTION_KEY harus Base64 dari 32 byte.");
+type GmailTokenKeyring = {
+  activeKeyId: string;
+  keys: Record<string, string>;
+};
+
+const importEncryptionKey = async (raw: string, label: string) => {
+  let bytes: Uint8Array;
+  try {
+    bytes = unb64(raw);
+  } catch {
+    throw new Error(label + " harus berupa Base64 yang valid.");
+  }
+  if (bytes.length !== 32) throw new Error(label + " harus Base64 dari 32 byte.");
   return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
 };
+
+const loadKeyring = (): GmailTokenKeyring | null => {
+  const raw = Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEYRING");
+  if (!raw) return null;
+  let parsed: GmailTokenKeyring;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("GMAIL_TOKEN_ENCRYPTION_KEYRING bukan JSON yang valid.");
+  }
+  if (
+    !parsed ||
+    typeof parsed.activeKeyId !== "string" ||
+    !/^[A-Za-z0-9_-]{1,32}$/.test(parsed.activeKeyId) ||
+    !parsed.keys ||
+    typeof parsed.keys !== "object" ||
+    Array.isArray(parsed.keys) ||
+    !parsed.keys[parsed.activeKeyId]
+  ) {
+    throw new Error("GMAIL_TOKEN_ENCRYPTION_KEYRING harus berisi activeKeyId dan keys yang valid.");
+  }
+  for (const [keyId, encodedKey] of Object.entries(parsed.keys)) {
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(keyId) || typeof encodedKey !== "string") {
+      throw new Error("Identitas atau nilai kunci pada GMAIL_TOKEN_ENCRYPTION_KEYRING tidak valid.");
+    }
+  }
+  return parsed;
+};
+
+const legacyEncryptionKey = async () => {
+  const raw = Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEY");
+  if (!raw) throw new Error("GMAIL_TOKEN_ENCRYPTION_KEY belum disetel.");
+  return importEncryptionKey(raw, "GMAIL_TOKEN_ENCRYPTION_KEY");
+};
+
+const keyForEncryption = async () => {
+  const keyring = loadKeyring();
+  if (!keyring) return { key: await legacyEncryptionKey(), keyId: null as string | null };
+  return {
+    key: await importEncryptionKey(
+      keyring.keys[keyring.activeKeyId],
+      "Kunci aktif " + keyring.activeKeyId,
+    ),
+    keyId: keyring.activeKeyId,
+  };
+};
+
+const keyForDecryption = async (version: string, keyId?: string) => {
+  const keyring = loadKeyring();
+  if (version === "v1") {
+    const legacyValue = keyring?.keys.legacy || Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEY");
+    if (!legacyValue) throw new Error("Kunci legacy Gmail tidak tersedia untuk membaca ciphertext v1.");
+    return importEncryptionKey(legacyValue, "Kunci legacy Gmail");
+  }
+  if (version === "v2" && keyId && keyring?.keys[keyId]) {
+    return importEncryptionKey(keyring.keys[keyId], "Kunci Gmail " + keyId);
+  }
+  throw new Error("Versi atau identitas kunci token Gmail tidak didukung atau tidak tersedia.");
+};
+
 const encrypt = async (plain: string) => {
+  const { key, keyId } = await keyForEncryption();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
-    await key(),
+    key,
     enc.encode(plain),
   );
-  return `v1.${b64(iv)}.${b64(new Uint8Array(cipher))}`;
+  const encoded = `${b64(iv)}.${b64(new Uint8Array(cipher))}`;
+  return keyId ? `v2.${keyId}.${encoded}` : `v1.${encoded}`;
 };
+
 const decrypt = async (value: string) => {
-  const [version, iv, cipher] = value.split(".");
-  if (version !== "v1" || !iv || !cipher) throw new Error("Format token tersimpan tidak valid.");
+  const parts = value.split(".");
+  const [version, keyId, iv, cipher] =
+    parts.length === 4 ? parts : [parts[0], undefined, parts[1], parts[2]];
+  if (!iv || !cipher || (version !== "v1" && version !== "v2")) {
+    throw new Error("Format token tersimpan tidak valid.");
+  }
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: unb64(iv) },
-    await key(),
+    await keyForDecryption(version, version === "v2" ? keyId : undefined),
     unb64(cipher),
   );
   return new TextDecoder().decode(plain);
