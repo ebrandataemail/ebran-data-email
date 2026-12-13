@@ -133,6 +133,20 @@ const decrypt = async (value: string) => {
   );
   return new TextDecoder().decode(plain);
 };
+
+const decryptForUse = async (value: string) => {
+  const plain = await decrypt(value);
+  const keyring = loadKeyring();
+  const parts = value.split(".");
+  const needsRotation = Boolean(
+    keyring &&
+      (parts[0] === "v1" || (parts[0] === "v2" && parts[1] !== keyring.activeKeyId)),
+  );
+  return {
+    plain,
+    rotatedCiphertext: needsRotation ? await encrypt(plain) : null,
+  };
+};
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
 const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
@@ -324,7 +338,18 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
     if (!connection || connection.status !== "connected") continue;
     let accessToken: string;
     try {
-      accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
+      const decryptedToken = await decryptForUse(connection.refresh_token_ciphertext);
+      accessToken = await refreshAccessToken(decryptedToken.plain);
+      if (decryptedToken.rotatedCiphertext) {
+        await admin
+          .from("gmail_mailbox_connections")
+          .update({
+            refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("email_account_id", accountId)
+          .eq("user_id", ownerId);
+      }
     } catch (error) {
       const failure = refreshFailureKind(error);
       if (failure === "revoked") {
@@ -709,7 +734,18 @@ Deno.serve(async (req) => {
         return json({ error: "Gmail belum terhubung." }, 409);
       let accessToken: string;
       try {
-        accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
+        const decryptedToken = await decryptForUse(connection.refresh_token_ciphertext);
+      accessToken = await refreshAccessToken(decryptedToken.plain);
+      if (decryptedToken.rotatedCiphertext) {
+        await admin
+          .from("gmail_mailbox_connections")
+          .update({
+            refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("email_account_id", accountId)
+          .eq("user_id", user.id);
+      }
       } catch (error) {
         const failure = refreshFailureKind(error);
         if (failure === "revoked") {
@@ -812,7 +848,18 @@ Deno.serve(async (req) => {
         return json({ error: "Gmail belum terhubung. Hubungkan akun terlebih dahulu." }, 409);
       let accessToken: string;
       try {
-        accessToken = await refreshAccessToken(await decrypt(connection.refresh_token_ciphertext));
+        const decryptedToken = await decryptForUse(connection.refresh_token_ciphertext);
+      accessToken = await refreshAccessToken(decryptedToken.plain);
+      if (decryptedToken.rotatedCiphertext) {
+        await admin
+          .from("gmail_mailbox_connections")
+          .update({
+            refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("email_account_id", accountId)
+          .eq("user_id", user.id);
+      }
       } catch (error) {
         const failure = refreshFailureKind(error);
         if (failure === "revoked") {
