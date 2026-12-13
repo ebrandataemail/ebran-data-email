@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, "Method not allowed");
 
   const authorization = req.headers.get("authorization") || "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const publishableKey = getPublishableKey();
   const openAiKey = Deno.env.get("OPENAI_API_KEY") || Deno.env.get("AI_API_KEY");
