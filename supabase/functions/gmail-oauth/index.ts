@@ -114,14 +114,21 @@ const encrypt = async (plain: string) => {
 
 const decrypt = async (value: string) => {
   const parts = value.split(".");
-  const [version, keyId, iv, cipher] =
-    parts.length === 4 ? parts : [parts[0], undefined, parts[1], parts[2]];
-  if (!iv || !cipher || (version !== "v1" && version !== "v2")) {
+  let version: string;
+  let keyId: string | undefined;
+  let iv: string;
+  let cipher: string;
+  if (parts[0] === "v1" && parts.length === 3) {
+    [version, iv, cipher] = [parts[0], parts[1], parts[2]];
+  } else if (parts[0] === "v2" && parts.length === 4) {
+    [version, keyId, iv, cipher] = parts;
+  } else {
     throw new Error("Format token tersimpan tidak valid.");
   }
+  if (!iv || !cipher) throw new Error("Format token tersimpan tidak valid.");
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: unb64(iv) },
-    await keyForDecryption(version, version === "v2" ? keyId : undefined),
+    await keyForDecryption(version, keyId),
     unb64(cipher),
   );
   return new TextDecoder().decode(plain);
