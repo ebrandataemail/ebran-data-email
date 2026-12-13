@@ -292,6 +292,18 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
   ]);
 
   const b = brand.data;
+  type BrandSourceRow = {
+    id: string;
+    name: string;
+    notes: string | null;
+    value: string | null;
+    file_path: string | null;
+    import_status: string | null;
+    imported_content: unknown;
+    imported_at: string | null;
+    import_error: string | null;
+    created_at: string;
+  };
   return {
     type: "client",
     client: {
@@ -328,7 +340,7 @@ export async function loadClientBrief(supabase: Db, userId: string, clientId: st
       notes: redactSecrets(a.notes).slice(0, 300),
     })),
     documents: documents.data ?? [],
-    brandSources: (brandSources.data ?? []).map((source) => ({
+    brandSources: ((brandSources.data ?? []) as BrandSourceRow[]).map((source) => ({
       id: source.id,
       name: source.name,
       kind: String(source.notes ?? "").match(/source_kind=(brand_guideline|company_profile|brief_setup)/)?.[1] ?? "brand_guideline",
