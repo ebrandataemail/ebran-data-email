@@ -1109,6 +1109,7 @@ export type Database = {
       }
       gmail_oauth_states: {
         Row: {
+          code_verifier: string | null
           created_at: string
           email_account_id: string
           expires_at: string
@@ -1118,6 +1119,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          code_verifier?: string | null
           created_at?: string
           email_account_id: string
           expires_at: string
@@ -1126,6 +1128,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          code_verifier?: string | null
           created_at?: string
           email_account_id?: string
           expires_at?: string
@@ -2942,6 +2945,14 @@ export type Database = {
       complete_task_intake_analysis: {
         Args: { p_analysis: Json; p_run_id: string }
         Returns: Json
+      }
+      consume_ai_gateway_rate_limit: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          allowed: boolean
+          remaining: number
+          reset_at: string
+        }[]
       }
       dispatch_due_task_reminders: {
         Args: Record<PropertyKey, never>
