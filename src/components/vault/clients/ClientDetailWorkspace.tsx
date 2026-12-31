@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClientData } from "./ClientDialog";
-import { aiClientField, aiClientProfileDraft, aiImportBrandSource } from "@/lib/clients/client-ai.functions";
+import { aiClientField, aiClientProfileDraft } from "@/lib/clients/client-ai.functions";
 import type { ClientAiField } from "@/lib/clients/client-ai-shared";
 
 type DBRow = Record<string, any>;
@@ -106,7 +106,6 @@ export function ClientDetailWorkspace({
   const qc = useQueryClient();
   const generateClientField = useServerFn(aiClientField);
   const generateCompanyProfile = useServerFn(aiClientProfileDraft);
-  const importBrandSource = useServerFn(aiImportBrandSource);
   const [activeTab, setActiveTab] = useState<"profile" | "timeline" | "assets" | "documents">(
     "profile",
   );
@@ -134,7 +133,6 @@ export function ClientDetailWorkspace({
   const [savingClientProfile, setSavingClientProfile] = useState(false);
   const [generatingCompanyProfile, setGeneratingCompanyProfile] = useState(false);
   const [pendingLogoPath, setPendingLogoPath] = useState<string | null>(null);
-  const [importingBrandSourceId, setImportingBrandSourceId] = useState<string | null>(null);
   const [aiDraftGenerated, setAiDraftGenerated] = useState(false);
   const [aiDraftSaved, setAiDraftSaved] = useState(false);
   const [aiGenerationFailed, setAiGenerationFailed] = useState(false);
@@ -333,15 +331,13 @@ export function ClientDetailWorkspace({
   const allVerificationGroups = workflowExtractions.filter((extraction) => extraction.status === "completed").flatMap((extraction) => getExtractionGroups(extraction).map((key) => ({ extraction, key })));
   const allGroupsVerified = allVerificationGroups.length > 0 && allVerificationGroups.every(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key));
   const completedExtractions = workflowExtractions.filter((row) => row.status === "completed");
-  const sourceImportAssets = workflowAssets.filter((asset) => asset.name === "Website / Brand URL" || asset.name === "Social Media Profile");
   const pendingFileAssets = workflowAssets.filter((asset) => asset.file_path && !workflowExtractions.some((row) => row.asset_id === asset.id && ["completed", "failed", "processing"].includes(row.status)));
-  const processingSources = workflowExtractions.some((row) => row.status === "processing") || sourceImportAssets.some((asset) => asset.import_status === "processing");
-  const failedSources = workflowExtractions.some((row) => row.status === "failed") || sourceImportAssets.some((asset) => asset.import_status === "failed");
   const fileAssets = workflowAssets.filter((asset) => Boolean(asset.file_path));
-  const hasProcessableSources = fileAssets.length > 0 || sourceImportAssets.length > 0;
-  const allFilesOcrDone = fileAssets.every((asset) => workflowExtractions.some((row) => row.asset_id === asset.id && row.status === "completed"));
-  const allPublicImportsDone = sourceImportAssets.every((asset) => asset.import_status === "completed");
-  const allContentSourcesProcessed = pendingFileAssets.length === 0 && allPublicImportsDone;
+  const processingSources = workflowExtractions.some((row) => row.status === "processing");
+  const failedSources = workflowExtractions.some((row) => row.status === "failed");
+  const hasProcessableSources = fileAssets.length > 0;
+  const allFilesOcrDone = fileAssets.every((asset) => workflowExtractions.some((row) => row.asset_id === asset.id && ["completed", "failed"].includes(row.status)));
+  const allContentSourcesProcessed = pendingFileAssets.length === 0;
   const stageStatuses = query.isError
     ? (["Gagal", "Gagal", "Gagal", "Gagal", "Gagal", "Gagal", "Gagal"] as const)
     : query.isLoading
@@ -349,7 +345,7 @@ export function ClientDetailWorkspace({
       : ([
           workflowAssets.length || (dbData?.docs?.length ?? 0) ? "Selesai" : "Belum dimulai",
           processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allContentSourcesProcessed ? "Selesai" : "Perlu tindakan",
-          processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || (allFilesOcrDone && allPublicImportsDone) ? "Selesai" : "Perlu tindakan",
+          processingSources ? "Sedang diproses" : failedSources ? "Gagal" : !hasProcessableSources || allFilesOcrDone ? "Selesai" : "Perlu tindakan",
           !fileAssets.length ? "Selesai" : completedExtractions.length === fileAssets.length && completedExtractions.every((row) => Boolean(row.reviewed_at)) ? "Selesai" : failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan",
           allVerificationGroups.length ? (allGroupsVerified ? "Selesai" : "Perlu tindakan") : fileAssets.length && !allFilesOcrDone ? (failedSources ? "Gagal" : processingSources ? "Sedang diproses" : "Perlu tindakan") : "Selesai",
           aiGenerationFailed ? "Gagal" : generatingCompanyProfile ? "Sedang diproses" : aiDraftGenerated ? "Selesai" : "Belum dimulai",
@@ -357,12 +353,12 @@ export function ClientDetailWorkspace({
         ] as const);
   const workflowProgress = Math.round((stageStatuses.filter((status) => status === "Selesai").length / 7) * 100);
   const workflowSteps = [
-    ["Upload sumber", "PDF/media, URL, social, atau custom prompt"],
-    ["Crawl & OCR", "Impor halaman publik dan ekstraksi dokumen"],
+    ["Upload sumber", "PDF/media, URL referensi, social, atau custom prompt"],
+    ["OCR dokumen", "Ekstraksi teks dan data dari dokumen yang diunggah"],
     ["Parsing & normalisasi", "Merapikan data hasil ekstraksi"],
     ["Review hasil", "Periksa hasil normalisasi dengan sumber asli"],
     ["Verifikasi informasi", `${allVerificationGroups.filter(({ extraction, key }) => Array.isArray(extraction.verified_groups) && extraction.verified_groups.includes(key)).length}/${allVerificationGroups.length} kelompok diverifikasi`],
-    ["AI Generate", "Gabungkan data client, OCR, impor publik, prompt, dan dokumen"],
+    ["AI Generate", "Gabungkan data client, OCR, prompt, dan dokumen tersimpan"],
     ["Finalisasi profil", "Edit, simpan, atau buang draft AI"],
   ] as const;
 
@@ -496,7 +492,7 @@ export function ClientDetailWorkspace({
         data: {
           clientId: client.id,
           mode: "prompt",
-          text: "Buat draf LENGKAP untuk seluruh kolom Brand Profile Tersimpan dan Informasi Profil Perusahaan berdasarkan semua data client, aktivitas kerja, website, serta sumber Brand Guideline, Company Profile, dan Brief Setup yang sudah tersimpan. Isi semua kolom yang dapat didukung fakta atau rekomendasi profesional. Jangan mengarang nama PIC, email, telepon, alamat, data legal, atau fakta perusahaan. Jangan mengubah status client dan jangan membuat logo baru. Prioritas layanan gunakan standard kecuali ada bukti kontrak/SLA prioritas atau enterprise. Pertahankan nama client yang sudah ada.",
+          text: "Buat draf LENGKAP untuk seluruh kolom Brand Profile Tersimpan dan Informasi Profil Perusahaan berdasarkan semua data client, aktivitas kerja, serta sumber Brand Guideline, Company Profile, dan Brief Setup yang sudah tersimpan. URL website dan sosial hanya metadata referensi dan tidak dibuka oleh AI. Isi semua kolom yang dapat didukung fakta atau rekomendasi profesional. Jangan mengarang nama PIC, email, telepon, alamat, data legal, atau fakta perusahaan. Jangan mengubah status client dan jangan membuat logo baru. Prioritas layanan gunakan standard kecuali ada bukti kontrak/SLA prioritas atau enterprise. Pertahankan nama client yang sudah ada.",
         },
       });
       const profile = result.profile;
@@ -544,21 +540,6 @@ export function ClientDetailWorkspace({
       toast.error(error instanceof Error ? error.message : "Gagal membuat seluruh profil dengan AI.");
     } finally {
       setGeneratingCompanyProfile(false);
-    }
-  };
-
-  const handleImportBrandSource = async (asset: DBRow) => {
-    setImportingBrandSourceId(String(asset.id));
-    try {
-      const result = await importBrandSource({ data: { clientId: client.id, assetId: String(asset.id) } });
-      if (!result.success) throw new Error("Sumber belum berhasil diimpor.");
-      await qc.invalidateQueries({ queryKey });
-      toast.success(`Konten publik berhasil diimpor dari ${asset.name}.`);
-    } catch (error) {
-      await qc.invalidateQueries({ queryKey });
-      toast.error(error instanceof Error ? error.message : "Gagal mengimpor URL/social.");
-    } finally {
-      setImportingBrandSourceId(null);
     }
   };
 
@@ -1376,6 +1357,7 @@ export function ClientDetailWorkspace({
                           placeholder="https://example.com"
                           className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
+                        <p className="text-xs text-muted-foreground">Tautan disimpan sebagai referensi saja. AI tidak membuka situs; unggah dokumen atau tempelkan informasinya untuk analisis.</p>
                       </div>
                     )}
 
@@ -1391,6 +1373,7 @@ export function ClientDetailWorkspace({
                           placeholder="@username atau https://instagram.com/p/..."
                           className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground focus:border-border focus:outline-none"
                         />
+                        <p className="text-xs text-muted-foreground">Akun sosial disimpan sebagai referensi saja. AI tidak membuka halaman; unggah dokumen atau tempelkan informasinya untuk analisis.</p>
                       </div>
                     )}
 
@@ -1442,13 +1425,12 @@ export function ClientDetailWorkspace({
                                       <p className="truncate text-xs font-semibold text-foreground">{asset.name}</p>
                                       <p className="text-xs text-muted-foreground">{label} · {new Date(asset.created_at).toLocaleString("id-ID")}</p>
                                       {extraction && <p className="text-xs text-muted-foreground">OCR: {extraction.status} · {extraction.page_count ?? 0} halaman · {extraction.reviewed_at ? "Sudah ditinjau" : "Menunggu review"}</p>}
-                                      {(asset.name === "Website / Brand URL" || asset.name === "Social Media Profile") && <p className="text-xs text-muted-foreground">Impor: {asset.import_status || "not_started"}{asset.imported_at ? ` · ${new Date(asset.imported_at).toLocaleString("id-ID")}` : ""}{asset.import_error ? ` · ${asset.import_error}` : ""}</p>}
+                                      {(asset.name === "Website / Brand URL" || asset.name === "Social Media Profile") && <p className="text-xs text-muted-foreground">Tautan referensi saja · AI tidak membuka situs atau halaman sosial.</p>}
                                     </div>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-1">
                                     {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void openSignedFile(asset.file_path)}><Download className="mr-1 size-3.5" /> Buka</Button>}
                                     {asset.file_path && <Button type="button" variant="outline" size="sm" onClick={() => void handleProcessBrandSourceOcr(asset)} disabled={ocrProcessingAssetId === String(asset.id)}><Sparkles className="mr-1 size-3.5" />{ocrProcessingAssetId === String(asset.id) ? "Memproses..." : "Proses OCR"}</Button>}
-                                    {(asset.name === "Website / Brand URL" || asset.name === "Social Media Profile") && <Button type="button" variant="outline" size="sm" onClick={() => void handleImportBrandSource(asset)} disabled={importingBrandSourceId === String(asset.id)}>{importingBrandSourceId === String(asset.id) ? "Mengimpor..." : asset.import_status === "completed" ? "Impor ulang" : "Crawl / Impor"}</Button>}
                                     <Button type="button" variant="ghost" size="sm" onClick={() => void handleDeleteBrandSource(asset)} disabled={busy}><Trash2 className="size-3.5 text-destructive" /></Button>
                                   </div>
                                 </div>
@@ -1725,13 +1707,14 @@ export function ClientDetailWorkspace({
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground">{source.name}</p>
                           <p className="mt-1 break-all text-xs text-muted-foreground">{source.value || (source.file_path ? "File privat tersimpan di client-files" : source.notes || "Metadata tersimpan")}</p>
+                          {(source.name === "Website / Brand URL" || source.name === "Social Media Profile") && <p className="mt-1 text-xs text-muted-foreground">Tautan referensi saja · AI tidak membuka situs atau halaman sosial.</p>}
                         </div>
                         <span className="rounded-full bg-card px-2 py-1 text-xs font-semibold text-muted-foreground">{source.asset_type}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada sumber profil. Tambahkan URL, akun sosial, prompt, atau file guideline melalui panel di atas.</p>
+                  <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Belum ada sumber profil. Tambahkan URL atau akun sosial sebagai referensi, prompt, atau file guideline melalui panel di atas.</p>
                 )}
               </section>
             </div>

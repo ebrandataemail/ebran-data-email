@@ -103,7 +103,7 @@ export function normalizeWebUrl(value: string): string | null {
   }
 }
 
-/** Block localhost, private/link-local IPs, credentials and odd ports before the server fetches a URL. */
+/** Accept only public http(s) URLs as references; AI features never fetch them. */
 export function isSafePublicUrl(url: URL): boolean {
   if (url.protocol !== "https:" && url.protocol !== "http:") return false;
   if (url.username || url.password) return false;

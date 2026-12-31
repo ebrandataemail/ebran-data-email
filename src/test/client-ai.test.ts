@@ -26,7 +26,7 @@ describe("client AI: secrets never reach the AI", () => {
   });
 });
 
-describe("client AI: website fetching is limited to public sites", () => {
+describe("client AI: URL references accept only public sites", () => {
   it("blocks localhost and private networks", () => {
     for (const url of [
       "http://localhost/",
