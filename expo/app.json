@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Ebran Data Email",
+    "slug": "p5a5e3fe33edd4d1288a3c9e8cf7dc58c",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p5a5e3fe33edd4d1288a3c9e8cf7dc58c",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.ebrandataemail.tgbckw"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.ebrandataemail.tgbckw"
+    }
+  }
+}
