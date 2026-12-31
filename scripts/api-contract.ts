@@ -406,7 +406,6 @@ async function emitType(schema: Record<string, unknown>, name: string): Promise<
   return compile({ ...rest, title: name } as Parameters<typeof compile>[0], name, {
     bannerComment: "",
     additionalProperties: false,
-    format: true,
     strictIndexSignatures: true,
   });
 }

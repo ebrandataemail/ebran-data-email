@@ -1,0 +1,310 @@
+{
+  "apiVersion": 1,
+  "unknownEnumValue": "__unknown__",
+  "operations": [
+    {
+      "name": "getVaultAccount",
+      "method": "GET",
+      "path": "/api/public/vault/$id",
+      "file": "src/routes/api/public/vault.$id.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "hasAltPassword": {
+            "type": "boolean"
+          },
+          "lovableStatus": {
+            "type": "string"
+          },
+          "usageTag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "url",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "provider",
+          "hasPassword",
+          "hasAltPassword",
+          "lovableStatus",
+          "usageTag",
+          "note",
+          "projects"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listVaultAccounts",
+      "method": "GET",
+      "path": "/api/public/vault",
+      "file": "src/routes/api/public/vault.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "hasPassword": {
+                  "type": "boolean"
+                },
+                "hasAltPassword": {
+                  "type": "boolean"
+                },
+                "lovableStatus": {
+                  "type": "string"
+                },
+                "usageTag": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "projects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "url",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "provider",
+                "hasPassword",
+                "hasAltPassword",
+                "lovableStatus",
+                "usageTag",
+                "note",
+                "projects"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "accounts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "revealVaultPassword",
+      "method": "POST",
+      "path": "/api/public/vault/$id",
+      "file": "src/routes/api/public/vault.$id.ts",
+      "summary": "Reveal one password only after an explicit user action",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "altPassword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "password",
+          "altPassword"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "sources": {
+    "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
+    "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
+    "src/lib/api-schemas/vault.ts": "sha256:df9b93d11a139381228ad2b2ec47c39147a34e2720060843a8634f960f34d3ee",
+    "src/lib/supabase-auth-api.server.ts": "sha256:ef4eb2aba0cab401a98c3f07bc1e8b3a748971547d926c8e2f48db452efbd640",
+    "src/lib/vault/access-safety.ts": "sha256:787da23f5854d0108b828fe179e28a88acdb7a9df8d7638fcdaf50d0561aff4b",
+    "src/lib/vault/crypto.server.ts": "sha256:a2f01b0ae5dec5a709be8a37001c000d0c30a17197db292a8fafe059795e57d8",
+    "src/lib/vault/normalize.ts": "sha256:588f107633109781dac6ee6559f8cc86f695118138c029455c96a5b4d6e63cea",
+    "src/lib/vault/vault.server.ts": "sha256:301dec179ebc979aa69d155d717fcf5969129a9d3060b68abe87ee902128da79",
+    "src/router.tsx": "sha256:72b68964d3f55ba4f7dcf2a04aad9d97d7c61fabad13aec1d298f1e39ee59fcc",
+    "src/routes/api/public/vault.$id.ts": "sha256:3332f0d298bcca66a9cc45bc69ecfec3ed2ba6a1e5689946862db50b2ae60b3c",
+    "src/routes/api/public/vault.ts": "sha256:428c094e6dae07c2b6deb1f3482b95268c4124f83044f41cd65289cc90a7f302",
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
+    "src/start.ts": "sha256:9be94ed611db3992226ce35bab5dd16d9489ca75be4cbcb648c9eb818afdb205"
+  }
+}
