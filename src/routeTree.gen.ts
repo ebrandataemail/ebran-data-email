@@ -27,6 +27,9 @@ import { Route as BriefShareTokenRouteImport } from './routes/brief-share.$token
 import { Route as AuthenticatedClientsIndexRouteImport } from './routes/_authenticated/clients.index'
 import { Route as AuthenticatedClientsNewRouteImport } from './routes/_authenticated/clients.new'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
+import { Route as ApiPublicVaultRouteImport } from './routes/api/public/vault'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicVaultIdRouteImport } from './routes/api/public/vault.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -120,6 +123,21 @@ const ApiAiChatRoute = ApiAiChatRouteImport.update({
   path: '/api/ai/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVaultRoute = ApiPublicVaultRouteImport.update({
+  id: '/api/public/vault',
+  path: '/api/public/vault',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVaultIdRoute = ApiPublicVaultIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicVaultRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -138,7 +156,10 @@ export interface FileRoutesByFullPath {
   '/brief-share/$token': typeof BriefShareTokenRoute
   '/clients/new': typeof AuthenticatedClientsNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/vault': typeof ApiPublicVaultRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/clients/': typeof AuthenticatedClientsIndexRoute
+  '/api/public/vault/$id': typeof ApiPublicVaultIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -156,7 +177,10 @@ export interface FileRoutesByTo {
   '/brief-share/$token': typeof BriefShareTokenRoute
   '/clients/new': typeof AuthenticatedClientsNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/vault': typeof ApiPublicVaultRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/clients': typeof AuthenticatedClientsIndexRoute
+  '/api/public/vault/$id': typeof ApiPublicVaultIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,7 +201,10 @@ export interface FileRoutesById {
   '/brief-share/$token': typeof BriefShareTokenRoute
   '/_authenticated/clients/new': typeof AuthenticatedClientsNewRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/public/vault': typeof ApiPublicVaultRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/clients/': typeof AuthenticatedClientsIndexRoute
+  '/api/public/vault/$id': typeof ApiPublicVaultIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -198,7 +225,10 @@ export interface FileRouteTypes {
     | '/brief-share/$token'
     | '/clients/new'
     | '/api/ai/chat'
+    | '/api/public/vault'
+    | '/api/public/version'
     | '/clients/'
+    | '/api/public/vault/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -216,7 +246,10 @@ export interface FileRouteTypes {
     | '/brief-share/$token'
     | '/clients/new'
     | '/api/ai/chat'
+    | '/api/public/vault'
+    | '/api/public/version'
     | '/clients'
+    | '/api/public/vault/$id'
   id:
     | '__root__'
     | '/'
@@ -236,7 +269,10 @@ export interface FileRouteTypes {
     | '/brief-share/$token'
     | '/_authenticated/clients/new'
     | '/api/ai/chat'
+    | '/api/public/vault'
+    | '/api/public/version'
     | '/_authenticated/clients/'
+    | '/api/public/vault/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -245,6 +281,8 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BriefShareTokenRoute: typeof BriefShareTokenRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiPublicVaultRoute: typeof ApiPublicVaultRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -375,6 +413,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/vault': {
+      id: '/api/public/vault'
+      path: '/api/public/vault'
+      fullPath: '/api/public/vault'
+      preLoaderRoute: typeof ApiPublicVaultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/vault/$id': {
+      id: '/api/public/vault/$id'
+      path: '/$id'
+      fullPath: '/api/public/vault/$id'
+      preLoaderRoute: typeof ApiPublicVaultIdRouteImport
+      parentRoute: typeof ApiPublicVaultRoute
+    }
   }
 }
 
@@ -422,12 +481,26 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicVaultRouteChildren {
+  ApiPublicVaultIdRoute: typeof ApiPublicVaultIdRoute
+}
+
+const ApiPublicVaultRouteChildren: ApiPublicVaultRouteChildren = {
+  ApiPublicVaultIdRoute: ApiPublicVaultIdRoute,
+}
+
+const ApiPublicVaultRouteWithChildren = ApiPublicVaultRoute._addFileChildren(
+  ApiPublicVaultRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   BriefShareTokenRoute: BriefShareTokenRoute,
   ApiAiChatRoute: ApiAiChatRoute,
+  ApiPublicVaultRoute: ApiPublicVaultRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

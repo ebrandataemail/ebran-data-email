@@ -29,3 +29,4 @@
 - Workspace layouts use zero-minimum grid tracks and local table/tab scrolling; multi-column panels expand only when the available content width supports them, so mobile and tablet pages stay contained.
 - Inbox analysis reuses the configured external AI adapter; conditional source claims prevent concurrent runs, and an owner-scoped invoker RPC atomically persists drafts and analysis results so reloads retain the full review.
 - Commit Bun's lockfile and verify clean frozen installs so production resolves the same dependency versions as development.
+- Native app: keep Android phone UI in `expo/`; use Supabase Auth and versioned API routes for user-owned Vault data, never direct phone table access, so reads remain authenticated and release-compatible.

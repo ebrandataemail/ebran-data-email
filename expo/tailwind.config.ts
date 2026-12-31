@@ -24,6 +24,12 @@ export default {
         destructive: { DEFAULT: semantic("destructive"), foreground: semantic("destructive-foreground") },
         border: semantic("border"),
         input: semantic("input"),
+        vaultGold: semantic("vault-gold"),
+        vaultGoldInk: semantic("vault-gold-ink"),
+      },
+      fontFamily: {
+        sans: ["PlusJakartaSans_400Regular"],
+        mono: ["JetBrainsMono_400Regular"],
       },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
       spacing: { inline: "4px", stack: "8px", item: "12px", inset: "16px", margin: "20px", group: "32px", pause: "48px", hero: "96px" },
