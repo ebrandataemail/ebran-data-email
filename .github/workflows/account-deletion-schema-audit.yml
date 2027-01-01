@@ -1,0 +1,62 @@
+name: Account deletion schema history audit (local only)
+
+on:
+  push:
+    branches: ["security/account-deletion-2b"]
+    paths:
+      - "supabase/sql/account_deletion*.sql"
+      - "supabase/migrations/**"
+      - ".github/workflows/account-deletion-schema-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start unlinked empty stack
+        run: |
+          mkdir -p "$RUNNER_TEMP/deletion-history"
+          cd "$RUNNER_TEMP/deletion-history"
+          supabase init
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
+      - name: Replay checked-in migrations with scheduled jobs disabled
+        run: |
+          cd "$RUNNER_TEMP/deletion-history"
+          supabase status -o env > "$RUNNER_TEMP/deletion-history.env"
+          set -a
+          source "$RUNNER_TEMP/deletion-history.env"
+          set +a
+          case "$DB_URL" in
+            postgresql://postgres:*@127.0.0.1:54322/postgres|postgresql://postgres:*@localhost:54322/postgres) ;;
+            *) echo "Refusing non-local database"; exit 1 ;;
+          esac
+          # No linked project, production credentials, seed data, Edge Functions or cron execution.
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "alter system set cron.launch_active_jobs = 'off';"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "select pg_reload_conf();"
+          sleep 2
+          test "$(psql -X -At "$DB_URL" -c "show cron.launch_active_jobs;")" = off
+          for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
+            echo "Applying $(basename "$migration") to isolated local history"
+            psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$migration"
+          done
+          for candidate in account_deletion_request_2b.sql account_deletion_freeze_2b2.sql account_deletion_rpc_gates_2b2.sql; do
+            psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$GITHUB_WORKSPACE/supabase/sql/$candidate"
+          done
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "select schema_name,count(*) from account_lifecycle.guard_tables group by schema_name order by schema_name;"
+          # Compare only current production metadata counts, not customer data.
+          test "$(psql -X -At "$DB_URL" -c "select count(*) from account_lifecycle.guard_tables where schema_name='public';")" = 51
+          test "$(psql -X -At "$DB_URL" -c "select count(*) from account_lifecycle.guard_tables where schema_name='vault_private';")" = 1
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/deletion-history"
+          supabase stop --no-backup

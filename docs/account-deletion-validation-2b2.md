@@ -106,9 +106,17 @@ https://developers.google.com/oauthplayground
 - Account database records and private object data remain active until removal
   under the privacy policy; database backups contain object metadata, not object
   contents. Storage cleanup must use the Storage API.
-- Actual manual exports, third-party provider recovery/log retention, Vercel and
-  Cloudflare log/backup configuration remain to be verified; do not promise
-  instant physical deletion or a false retention period. Never store raw tokens,
+- Verified Supabase Free tier: published API/database log retention is one day
+  (https://supabase.com/docs/guides/observability/logs). Vercel team plan is Hobby;
+  published runtime-log retention is one hour (https://vercel.com/docs/logs/runtime).
+  Cloudflare Worker ebran-data-email settings show an assets binding only and
+  no explicit observability setting; no KV, D1, or R2 binding was present in that
+  Worker configuration. Current Workers Logs documentation states maximum
+  retention seven days, not proof of this account's specific setting or external
+  log exports (https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
+- Actual manual exports, third-party provider recovery copies and log exports
+  remain to be verified; do not promise instant physical deletion or a false
+  retention period. No backup deletion or provider setting was changed. Never store raw tokens,
   Vault material, email content, or customer identifiers in CI/support logs.
 - Proposed minimal completed-case receipt: case UUID, completion timestamp,
   outcome and documented exception only, with an explicit retention decision
