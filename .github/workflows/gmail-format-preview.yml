@@ -1,0 +1,24 @@
+name: One-time Gmail formatter preview
+on:
+  push:
+    branches: ["security/account-deletion-2b"]
+    paths: [".github/workflows/gmail-format-preview.yml"]
+permissions:
+  contents: read
+jobs:
+  format-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Format Gmail OAuth and display patch
+        run: |
+          bunx prettier --write supabase/functions/gmail-oauth/index.ts
+          echo 'FORMAT_PATCH_BEGIN'
+          git --no-pager diff -- supabase/functions/gmail-oauth/index.ts
+          echo 'FORMAT_PATCH_END'
