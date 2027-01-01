@@ -1,7 +1,8 @@
 import { Redirect, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import * as Linking from "expo-linking";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
@@ -46,6 +47,19 @@ export default function SettingsScreen() {
         className="min-h-[52px] flex-row items-center gap-item py-item active:bg-secondary"
       >
         <Text className="flex-1 text-[17px] leading-[22px]">Kebijakan Privasi</Text>
+        <SymbolView {...symbolProps("chevron.right")} size={18} tintColor={c.mutedForeground} />
+      </Pressable>
+      <View className="h-hairline bg-border" />
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => {
+          void Linking.openURL("https://ebran-data-email.vercel.app/delete-account.html").catch(() => {
+            Alert.alert("Tidak dapat membuka halaman", "Hubungi greygandaw@gmail.com untuk mengajukan penghapusan akun.");
+          });
+        }}
+        className="min-h-[52px] flex-row items-center gap-item py-item active:bg-secondary"
+      >
+        <Text className="flex-1 text-[17px] leading-[22px]">Permintaan penghapusan akun</Text>
         <SymbolView {...symbolProps("chevron.right")} size={18} tintColor={c.mutedForeground} />
       </Pressable>
       <View className="h-hairline bg-border" />

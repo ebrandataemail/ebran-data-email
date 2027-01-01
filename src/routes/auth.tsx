@@ -164,6 +164,17 @@ function AuthPage() {
             </Tabs>
           )}
         </div>
+        <nav
+          aria-label="Privasi dan pengelolaan akun"
+          className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground"
+        >
+          <a className="underline underline-offset-4 hover:text-foreground" href="/privacy-policy.html">
+            Kebijakan Privasi
+          </a>
+          <a className="underline underline-offset-4 hover:text-foreground" href="/delete-account.html">
+            Penghapusan akun
+          </a>
+        </nav>
       </div>
     </div>
   );
