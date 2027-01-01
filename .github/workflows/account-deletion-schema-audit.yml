@@ -40,8 +40,12 @@ jobs:
             *) echo "Refusing non-local database"; exit 1 ;;
           esac
           # No linked project, production credentials, seed data, Edge Functions or cron execution.
-          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "alter system set cron.launch_active_jobs = 'off';"
-          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "select pg_reload_conf();"
+          # The API-facing postgres role is not a superuser. Use only the specifically
+          # named disposable Docker database container for server-level settings.
+          container="$(docker ps --format '{{.Names}}' | grep -x supabase_db_deletion-history)"
+          test "$container" = supabase_db_deletion-history
+          docker exec "$container" psql -X -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "alter system set cron.launch_active_jobs = 'off';"
+          docker exec "$container" psql -X -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "select pg_reload_conf();"
           sleep 2
           test "$(psql -X -At "$DB_URL" -c "show cron.launch_active_jobs;")" = off
           for migration in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
