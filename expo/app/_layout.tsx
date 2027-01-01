@@ -10,6 +10,7 @@ import { useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -18,10 +19,14 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono";
-import { PlusJakartaSans_400Regular } from "@expo-google-fonts/plus-jakarta-sans";
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from "@expo-google-fonts/plus-jakarta-sans";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -62,6 +67,8 @@ export default function RootLayout() {
   const entranceReady = useEntranceReady();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
     JetBrainsMono_400Regular,
   });
 
@@ -93,12 +100,23 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style="auto" />
                 <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
+                  <LovableApiGate>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        headerShadowVisible: false,
+                        headerStyle: Platform.OS === "web" ? { backgroundColor: palette.light.background } : undefined,
+                        contentStyle: { backgroundColor: palette.light.background },
+                        ...platformStackOptions,
+                      }}
+                    >
+                      <Stack.Screen name="index" options={{ headerShown: true, title: "Vault" }} />
+                      <Stack.Screen name="sign-in" />
+                      <Stack.Screen name="account/[id]" options={{ headerShown: true, title: "Akun" }} />
+                      <Stack.Screen name="settings" options={{ headerShown: true, title: "Akun saya" }} />
+                      <Stack.Screen name="privacy-policy" options={{ headerShown: true, title: "Kebijakan Privasi" }} />
+                    </Stack>
+                  </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

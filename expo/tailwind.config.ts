@@ -29,6 +29,8 @@ export default {
       },
       fontFamily: {
         sans: ["PlusJakartaSans_400Regular"],
+        "sans-semibold": ["PlusJakartaSans_600SemiBold"],
+        "sans-bold": ["PlusJakartaSans_700Bold"],
         mono: ["JetBrainsMono_400Regular"],
       },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.

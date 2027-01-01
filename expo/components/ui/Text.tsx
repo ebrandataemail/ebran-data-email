@@ -8,8 +8,8 @@ interface TextProps extends RNTextProps {
 
 const variantStyles = {
   default: "font-sans text-base text-foreground",
-  title: "font-sans text-2xl font-bold text-foreground",
-  subtitle: "font-sans text-lg font-semibold text-foreground",
+  title: "font-sans-bold text-2xl text-foreground",
+  subtitle: "font-sans-semibold text-lg text-foreground",
   caption: "font-sans text-sm text-muted-foreground",
 };
 

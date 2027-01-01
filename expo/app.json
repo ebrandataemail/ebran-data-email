@@ -32,7 +32,11 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "app.ebrandataemail.tgbckw"
+      "package": "app.ebrandataemail.tgbckw",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#ffffff"
+      }
     }
   }
 }
