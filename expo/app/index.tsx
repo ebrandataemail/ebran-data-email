@@ -1,6 +1,6 @@
-import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,8 @@ import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { filterAccounts } from "@/lib/vault";
+import { useVaultAccess } from "@/lib/use-vault-access";
+import type { VaultLease } from "@/lib/vault-access";
 
 type Account = ListVaultAccountsOutput["accounts"][number];
 type Failure = "load" | "preview";
@@ -24,37 +26,44 @@ export default function VaultScreen() {
   const router = useRouter();
   const c = useThemeColors();
   const { session, loading: sessionLoading } = useSession();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accountResult, setAccountResult] = useState<{ lease: VaultLease; data: Account[] } | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const request = useRef(0);
-  const signedIn = Boolean(session);
+  const clear = useCallback(() => {
+    ++request.current;
+    setAccountResult(null);
+    setQuery("");
+    setFailure(null);
+    setRefreshing(false);
+  }, []);
+  const { lease, isCurrent, accepts } = useVaultAccess(session?.user.id ?? null, clear);
 
   const load = useCallback(async () => {
+    if (!lease || !isCurrent(lease)) return;
     const id = ++request.current;
     try {
       const result = await listVaultAccounts();
-      if (id !== request.current) return;
-      setAccounts(result.accounts);
+      if (!accepts(lease, id, request.current)) return;
+      setAccountResult({ lease, data: result.accounts });
       setFailure(null);
     } catch (cause) {
-      if (id !== request.current) return;
+      if (!accepts(lease, id, request.current)) return;
       setFailure(cause instanceof BackendUnavailableError ? "preview" : "load");
     }
-  }, []);
+  }, [lease, isCurrent, accepts]);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (signedIn) void load();
-    }, [signedIn, load]),
-  );
+  useEffect(() => {
+    if (lease) void load();
+  }, [lease, load]);
 
-  const visible = useMemo(() => filterAccounts(accounts ?? [], query), [accounts, query]);
+  const accounts = accountResult && accountResult.lease === lease ? accountResult.data : null;
+  const visible = useMemo(() => filterAccounts(accounts ?? [], lease ? query : ""), [accounts, lease, query]);
 
   if (!sessionLoading && !session) return <Redirect href="/sign-in" />;
 
-  const waiting = accounts === null && failure === null;
+  const waiting = !lease || (accounts === null && failure === null);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -71,17 +80,21 @@ export default function VaultScreen() {
             refreshing={refreshing}
             tintColor={c.mutedForeground}
             onRefresh={async () => {
+              if (!lease || !isCurrent(lease)) return;
               setRefreshing(true);
-              await load();
-              setRefreshing(false);
+              try {
+                await load();
+              } finally {
+                if (isCurrent(lease)) setRefreshing(false);
+              }
             }}
           />
         }
         ListHeaderComponent={
           <View className="px-margin pb-item pt-stack">
             <Input
-              value={query}
-              onChangeText={setQuery}
+              value={lease ? query : ""}
+              onChangeText={(value) => { if (lease && isCurrent(lease)) setQuery(value); }}
               placeholder="Cari email, proyek, atau catatan"
               placeholderTextColor={c.mutedForeground}
               accessibilityLabel="Cari di Vault"
@@ -97,7 +110,9 @@ export default function VaultScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${item.email}, ${item.usageTag ?? item.provider}`}
-            onPress={() => router.push({ pathname: "/account/[id]", params: { id: item.id } })}
+            onPress={() => {
+              if (lease && isCurrent(lease)) router.push({ pathname: "/account/[id]", params: { id: item.id } });
+            }}
             className="min-h-[64px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
           >
             <View className="flex-1">

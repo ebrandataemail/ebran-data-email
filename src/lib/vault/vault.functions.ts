@@ -39,7 +39,7 @@ export const vaultRevealPassword = createServerFn({ method: "POST" })
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
-    return revealPassword(context.supabase, data.id);
+    return revealPassword(context.supabase, data.id, context.userId);
   });
 
 export const vaultSaveAccount = createServerFn({ method: "POST" })

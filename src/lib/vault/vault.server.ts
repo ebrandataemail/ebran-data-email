@@ -96,8 +96,10 @@ export async function importCsv(db: Db, userId: string, csv: string) {
 const LIST_COLUMNS =
   "id, email, provider, project_id, password_enc, alt_password_enc, pw_fingerprint, pw_length, pw_classes, pw_matches_email, pw_common_pattern, lovable_status, usage_tag, note, created_at, updated_at, lovable_projects(id, name, url, note)";
 
-export async function listAccounts(db: Db) {
-  const { data, error } = await db.from("email_accounts").select(LIST_COLUMNS).order("email");
+export async function listAccounts(db: Db, ownerId?: string) {
+  let query = db.from("email_accounts").select(LIST_COLUMNS);
+  if (ownerId) query = query.eq("user_id", ownerId);
+  const { data, error } = await query.order("email");
   if (error) {
     console.error("[vault list]");
     throw new Error("Gagal memuat daftar email.");
@@ -135,11 +137,13 @@ export async function listAccounts(db: Db) {
 
 export type VaultAccount = Awaited<ReturnType<typeof listAccounts>>[number];
 
-export async function revealPassword(db: Db, id: string) {
+export async function revealPassword(db: Db, id: string, ownerId: string) {
+  if (!ownerId) throw new Error("Akun tidak ditemukan.");
   const { data, error } = await db
     .from("email_accounts")
     .select("password_enc, alt_password_enc")
     .eq("id", id)
+    .eq("user_id", ownerId)
     .maybeSingle();
   if (error || !data) throw new Error("Akun tidak ditemukan.");
   return {

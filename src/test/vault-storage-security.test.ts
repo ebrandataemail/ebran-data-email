@@ -21,8 +21,13 @@ describe("vault storage boundaries", () => {
     expect(decryptSecret).not.toHaveBeenCalled();
   });
   it("refuses reveal when RLS returns no accessible account", async () => {
-    const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) };
-    await expect(revealPassword(db as unknown as SupabaseClient<Database>, "other-account")).rejects.toThrow("Akun tidak ditemukan.");
+    const maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+    const ownerFilter = vi.fn(() => ({ maybeSingle }));
+    const idFilter = vi.fn(() => ({ eq: ownerFilter }));
+    const db = { from: () => ({ select: () => ({ eq: idFilter }) }) };
+    await expect(revealPassword(db as unknown as SupabaseClient<Database>, "other-account", "owner")).rejects.toThrow("Akun tidak ditemukan.");
+    expect(idFilter).toHaveBeenCalledWith("id", "other-account");
+    expect(ownerFilter).toHaveBeenCalledWith("user_id", "owner");
     expect(decryptSecret).not.toHaveBeenCalled();
   });
 });

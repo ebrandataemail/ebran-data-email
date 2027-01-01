@@ -1,0 +1,61 @@
+name: Android security verification
+
+on:
+  push:
+    paths:
+      - "expo/**"
+      - "src/lib/vault/**"
+      - "src/routes/api/public/vault*"
+      - "src/test/vault-*-security.test.ts"
+      - "src/test/vault-verified-owner.test.ts"
+      - ".github/workflows/android-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Vault lifecycle and native protection unit tests
+        run: bun test expo/lib/vault.test.ts expo/lib/vault-access.test.ts expo/plugins/secure-android-window.test.ts
+      - name: Install web dependencies
+        run: bun install --frozen-lockfile
+      - name: Server Vault access regression tests
+        run: bunx vitest run src/test/vault-storage-security.test.ts src/test/vault-verified-owner.test.ts
+
+  native-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install Android dependencies
+        working-directory: expo
+        run: bun install --frozen-lockfile
+      - name: Typecheck Expo
+        working-directory: expo
+        run: bun run typecheck
+      - name: Generate Android native configuration
+        working-directory: expo
+        env:
+          CI: "true"
+        run: bunx expo prebuild --platform android --no-install
+      - name: Verify secure main activity
+        working-directory: expo
+        run: |
+          activity="$(find android/app/src/main -type f \( -name MainActivity.kt -o -name MainActivity.java \) -print -quit)"
+          test -n "$activity"
+          grep -F "android.view.WindowManager.LayoutParams.FLAG_SECURE" "$activity"

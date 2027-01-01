@@ -2,7 +2,7 @@ import * as Linking from "expo-linking";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
@@ -16,87 +16,132 @@ import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { REVEAL_SECONDS, safeHttpUrl, secondsLeft } from "@/lib/vault";
+import { useVaultAccess } from "@/lib/use-vault-access";
+import type { VaultLease } from "@/lib/vault-access";
 
-type Revealed = RevealVaultPasswordOutput & { expiresAt: number };
+type Revealed = RevealVaultPasswordOutput & { expiresAt: number; lease: VaultLease; request: number };
 
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: sessionLoading } = useSession();
   const toast = useToast();
-  const [account, setAccount] = useState<GetVaultAccountOutput | null>(null);
+  const [accountResult, setAccountResult] = useState<{ lease: VaultLease; data: GetVaultAccountOutput } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [revealed, setRevealed] = useState<Revealed | null>(null);
+  const [secret, setSecret] = useState<Revealed | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [revealing, setRevealing] = useState(false);
   const [revealFailed, setRevealFailed] = useState(false);
-  const alive = useRef(true);
-  const signedIn = Boolean(session);
+  const loadRequest = useRef(0);
+  const revealRequest = useRef(0);
+  const pendingReveal = useRef(false);
+
+  const conceal = useCallback(() => {
+    ++revealRequest.current;
+    pendingReveal.current = false;
+    setSecret(null);
+    setRemaining(0);
+    setRevealing(false);
+    setRevealFailed(false);
+  }, []);
+
+  const clear = useCallback(() => {
+    ++loadRequest.current;
+    setAccountResult(null);
+    setFailed(false);
+    conceal();
+  }, [conceal]);
+
+  const scope = session && id ? JSON.stringify([session.user.id, id]) : null;
+  const { lease, isCurrent, accepts } = useVaultAccess(scope, clear);
+  const account = accountResult && accountResult.lease === lease ? accountResult.data : null;
+  const revealed = secret && secret.lease === lease && isCurrent(lease)
+    && secret.request === revealRequest.current && Date.now() < secret.expiresAt
+    ? secret : null;
 
   const load = useCallback(async () => {
+    if (!lease || !isCurrent(lease)) return;
+    const request = ++loadRequest.current;
     setFailed(false);
     try {
       const result = await getVaultAccount({ id });
-      if (alive.current) setAccount(result);
+      if (accepts(lease, request, loadRequest.current)) {
+        setAccountResult({ lease, data: result });
+      }
     } catch {
-      if (alive.current) setFailed(true);
+      if (accepts(lease, request, loadRequest.current)) setFailed(true);
     }
-  }, [id]);
+  }, [id, lease, isCurrent, accepts]);
 
   useEffect(() => {
-    alive.current = true;
-    if (signedIn) void load();
-    return () => {
-      alive.current = false;
-    };
-  }, [signedIn, load]);
+    if (lease) void load();
+  }, [lease, load]);
 
-  // A revealed password never outlives 20 seconds, and leaves at once when the app is no longer in front.
+  // A hard timeout as well as a countdown. The lease listener is installed
+  // before any request starts, rather than only after a password arrives.
   useEffect(() => {
-    if (!revealed) return;
+    if (!secret) return;
     const update = () => {
-      const left = secondsLeft(revealed.expiresAt, Date.now());
-      setRemaining(left);
-      if (left === 0) setRevealed(null);
+      // An already queued callback from an older reveal must not clear a newer one.
+      if (secret.request !== revealRequest.current) return;
+      if (!isCurrent(secret.lease)) {
+        conceal();
+        return;
+      }
+      const left = secondsLeft(secret.expiresAt, Date.now());
+      if (left === 0) conceal();
+      else setRemaining(left);
     };
     update();
     const timer = setInterval(update, 250);
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state !== "active") setRevealed(null);
-    });
+    const expiry = setTimeout(update, Math.max(0, secret.expiresAt - Date.now()));
     return () => {
       clearInterval(timer);
-      subscription.remove();
+      clearTimeout(expiry);
     };
-  }, [revealed]);
+  }, [secret, isCurrent, conceal]);
 
   if (!sessionLoading && !session) return <Redirect href="/sign-in" />;
 
   async function reveal() {
-    if (revealing) return;
+    if (!lease || !isCurrent(lease) || !account || pendingReveal.current) return;
+    const request = ++revealRequest.current;
+    pendingReveal.current = true;
     setRevealing(true);
     setRevealFailed(false);
     try {
       const result = await revealVaultPassword({ id });
-      if (!alive.current) return;
+      if (!accepts(lease, request, revealRequest.current)) return;
       tick();
-      setRevealed({ ...result, expiresAt: Date.now() + REVEAL_SECONDS * 1000 });
+      setRemaining(REVEAL_SECONDS);
+      setSecret({ ...result, lease, request, expiresAt: Date.now() + REVEAL_SECONDS * 1000 });
     } catch {
-      if (alive.current) setRevealFailed(true);
+      if (accepts(lease, request, revealRequest.current)) setRevealFailed(true);
     } finally {
-      if (alive.current) setRevealing(false);
+      if (accepts(lease, request, revealRequest.current)) {
+        pendingReveal.current = false;
+        setRevealing(false);
+      }
     }
   }
 
   async function copy(value: string, what: string) {
+    if (!lease || !isCurrent(lease)) return;
     const done = await copyText(value);
+    if (!isCurrent(lease)) return;
     toast.show({
       message: done ? `${what} disalin` : "Salin belum tersedia di versi aplikasi ini",
       symbol: done ? "doc.on.doc" : "exclamationmark.triangle",
     });
   }
 
-  if (failed && !account) {
+  function copySecret(value: string, what: string) {
+    if (!revealed || !isCurrent(revealed.lease) ||
+        revealed.request !== revealRequest.current || Date.now() >= revealed.expiresAt) return;
+    void copy(value, what);
+  }
+
+  if (lease && failed && !account) {
     return (
       <View className="flex-1 items-center justify-center gap-stack bg-background px-margin">
         <Text variant="subtitle" accessibilityRole="header" className="text-center text-[22px] leading-[28px]">
@@ -130,7 +175,7 @@ export default function AccountScreen() {
               label="Kata sandi"
               stored={account.hasPassword}
               value={revealed?.password ?? null}
-              onCopy={(value) => void copy(value, "Kata sandi")}
+              onCopy={(value) => copySecret(value, "Kata sandi")}
             />
             {account.hasAltPassword ? (
               <>
@@ -139,7 +184,7 @@ export default function AccountScreen() {
                   label="Kata sandi cadangan"
                   stored
                   value={revealed?.altPassword ?? null}
-                  onCopy={(value) => void copy(value, "Kata sandi cadangan")}
+                  onCopy={(value) => copySecret(value, "Kata sandi cadangan")}
                 />
               </>
             ) : null}
@@ -192,7 +237,7 @@ export default function AccountScreen() {
               <Text accessibilityLiveRegion="polite" variant="caption" className="mb-stack text-center text-[13px]">
                 Tersembunyi lagi dalam {remaining} detik
               </Text>
-              <Button variant="tinted" onPress={() => setRevealed(null)}>
+              <Button variant="tinted" onPress={conceal}>
                 Sembunyikan sekarang
               </Button>
             </>
@@ -260,7 +305,7 @@ function SecretField({
         </Text>
         {value ? (
           <View className="mt-inline self-start rounded-control bg-vaultGold/20 px-stack py-inline">
-            <Text selectable className="font-mono text-[17px] leading-[24px]">
+            <Text className="font-mono text-[17px] leading-[24px]">
               {value}
             </Text>
           </View>

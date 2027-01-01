@@ -76,9 +76,21 @@ export default function SettingsScreen() {
         disabled={leaving}
         accessibilityState={{ busy: leaving, disabled: leaving }}
         onPress={async () => {
+          if (leaving) return;
           setLeaving(true);
-          await signOut();
-          router.replace("/sign-in");
+          try {
+            const result = await signOut();
+            if (!result.localCleared) {
+              Alert.alert("Belum berhasil keluar", "Sesi lokal belum terkonfirmasi terhapus. Periksa koneksi lalu coba lagi.");
+              return;
+            }
+            router.replace("/sign-in");
+            if (!result.remoteConfirmed) {
+              Alert.alert("Keluar dari perangkat", "Sesi lokal terhapus, tetapi pencabutan sesi di server belum terkonfirmasi.");
+            }
+          } finally {
+            setLeaving(false);
+          }
         }}
       >
         {leaving ? "Sedang keluar…" : "Keluar"}

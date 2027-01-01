@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { setResponseHeader } from "@tanstack/react-start/server";
 
-import { apiGet, apiHandlers } from "@/lib/api-route";
+import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
 import { VaultAccountList } from "@/lib/api-schemas/vault";
+import { verifiedVaultOwner } from "@/lib/vault/verified-owner";
 import { listAccounts } from "@/lib/vault/vault.server";
 
 export const Route = createFileRoute("/api/public/vault")({
@@ -11,9 +12,11 @@ export const Route = createFileRoute("/api/public/vault")({
       apiGet({
         name: "listVaultAccounts",
         output: VaultAccountList,
-        handler: async ({ supabase }) => {
+        handler: async ({ supabase, userId, getUser }) => {
           setResponseHeader("Cache-Control", "private, no-store");
-          const accounts = await listAccounts(supabase);
+          const owner = await verifiedVaultOwner(userId, getUser);
+          if (!owner) throw apiError(401, "Sign-in required");
+          const accounts = await listAccounts(supabase, owner);
           return {
             accounts: accounts.map((account) => ({
               id: account.id,
