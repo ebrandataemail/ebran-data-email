@@ -4,6 +4,7 @@ import { LoaderCircle, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import appMark from "@/assets/app-mark.png";
+import { AccountDeletionRequest } from "@/components/account-deletion/AccountDeletionRequest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +29,7 @@ function safeRedirect(value: unknown): string {
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => ({
     redirect: safeRedirect(search["redirect"]),
+    deletion: search["deletion"] === true || search["deletion"] === "true" ? true : undefined,
   }),
   head: () => ({
     meta: [
@@ -49,6 +51,11 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const { deletion } = Route.useSearch();
+  return deletion ? <AccountDeletionRequest /> : <SignInPage />;
+}
+
+function SignInPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");

@@ -1,0 +1,71 @@
+name: Account deletion security (isolated)
+
+on:
+  push:
+    paths:
+      - "src/components/account-deletion/**"
+      - "src/routes/auth.tsx"
+      - "supabase/sql/account_deletion_request_2b.sql"
+      - "tests/account-deletion/**"
+      - "scripts/account-deletion/**"
+      - ".github/workflows/account-deletion-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: isolated_test_only
+          POSTGRES_DB: deletion_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Isolated lifecycle safety tests
+        run: bun test scripts/account-deletion/lifecycle.test.ts
+      - name: SQL security and synthetic account cascade checks
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: isolated_test_only
+          PGDATABASE: deletion_fixture
+        run: |
+          test "$PGHOST" = 127.0.0.1 && test "$PGDATABASE" = deletion_fixture
+          psql -X -v ON_ERROR_STOP=1 -f tests/account-deletion/fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/sql/account_deletion_request_2b.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/account-deletion/verify.sql
+  web-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install frozen web dependencies
+        run: bun install --frozen-lockfile
+      - name: Build with feature disabled by default
+        env:
+          VITE_ACCOUNT_DELETION_REQUESTS_ENABLED: "false"
+        run: bun run build
