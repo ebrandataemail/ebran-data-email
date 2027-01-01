@@ -32,6 +32,7 @@ const options = { auth: { persistSession: false, autoRefreshToken: false, detect
 const admin = createClient(endpoint.origin, service, options);
 const a = createClient(endpoint.origin, anon, options);
 const b = createClient(endpoint.origin, anon, options);
+const publicClient = createClient(endpoint.origin, anon, options);
 
 async function syntheticAccount(client: SupabaseClient, label: string) {
   const email = "deletion-fixture-" + label + "-" + crypto.randomUUID() + "@example.invalid";
@@ -82,12 +83,21 @@ const badProject = await admin.from("lovable_projects").insert({
   user_id: other.id, account_id: ownedAccount.data.id,
 }).select("id").single();
 assert(!badProject.error && badProject.data);
-assert(inventory().blockers.includes("Cross-owner project reference"));
+assert(inventory().blockers.some((reason: string) => reason.includes("Cross-owner relation: public.lovable_projects")));
 assert(!(await admin.from("lovable_projects").delete().eq("id", badProject.data.id)).error);
+const brief = await admin.from("task_briefs").insert({ user_id: first.id, title: "Synthetic public share" }).select("id").single();
+assert(!brief.error && brief.data);
+assert(!(await admin.from("task_brief_versions").insert({ user_id: first.id, brief_id: brief.data.id, version_number: 1, snapshot: { title: "Synthetic public share" } })).error);
+const shareHash = "a".repeat(64);
+const share = await admin.from("task_brief_shares").insert({ user_id: first.id, brief_id: brief.data.id, version_number: 1, token_hash: shareHash }).select("id").single();
+assert(!share.error && share.data);
+assert((await publicClient.rpc("get_shared_task_brief", { p_token_hash: shareHash })).data, "Public share fixture unavailable");
+assert(!(await a.rpc("get_or_create_my_ntfy_topic")).error);
 const plan = inventory();
 assert.deepEqual(plan.blockers, []);
 assert.equal(plan.rows["vault_private.ai_gateway_rate_limits"], 1);
 assert.equal(plan.files.length, 1);
+assert.equal(plan.restrictive_refs["public.task_brief_shares.task_brief_shares_version_fkey"], 1);
 const approved = { ...caseParams, digest: plan.digest };
 sql(freezeSql, approved, true); // default-off operator gate
 sql("update account_lifecycle.settings set freeze_enabled=true where singleton;");
@@ -96,6 +106,12 @@ sql(freezeSql, approved);
 assert.equal((await a.rpc("account_lifecycle_session_allowed")).data, false);
 assert.equal((await admin.rpc("account_lifecycle_owner_active", { p_owner_id: first.id })).data, false);
 assert.equal((await b.rpc("account_lifecycle_session_allowed")).data, true);
+assert.equal((await publicClient.rpc("get_shared_task_brief", { p_token_hash: shareHash })).data, null, "Frozen public share leaked");
+const feedback = await publicClient.rpc("submit_shared_task_brief_feedback", { p_token_hash: shareHash, p_client_name: "Test", p_comment: "blocked", p_decision: null });
+assert(!feedback.error && feedback.data === false, "Frozen public share received feedback");
+assert((await a.rpc("get_or_create_my_ntfy_topic")).error, "Frozen ntfy topic access permitted");
+assert((await a.rpc("set_my_ntfy_enabled", { p_enabled: true })).error, "Frozen ntfy mutation permitted");
+assert(!(await b.rpc("get_or_create_my_ntfy_topic")).error, "Other owner's notification access lost");
 assert.equal((await a.from("email_accounts").select("id")).data?.length, 0);
 assert.equal((await b.from("email_accounts").select("id")).data?.length, 1);
 assert((await a.from("email_accounts").insert({ user_id: first.id })).error, "Frozen user insert was allowed");
@@ -111,7 +127,9 @@ assert.equal((await a.rpc("account_lifecycle_session_allowed")).data, false, "Sw
 sql(cleanupSql, approved, true);
 sql("update account_lifecycle.settings set freeze_enabled=true where singleton;");
 sql(cleanupSql, { ...approved, digest: "0".repeat(64) }, true);
+// B created a notification row only for itself; target inventory remains unchanged.
 sql(cleanupSql, approved);
+assert(!(await admin.from("task_brief_shares").delete().eq("id", share.data.id).eq("user_id", first.id)).error, "Approved child-first cleanup failed");
 console.log("Isolated operator freeze, private inventory, RLS/Storage and service-role mutation guards passed.");
 
 // Only synthetic user A created above. No other test user or provider account is touched.

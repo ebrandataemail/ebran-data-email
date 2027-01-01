@@ -111,6 +111,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/tests/account-deletion/real-stack-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_request_2b.sql"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_freeze_2b2.sql"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_rpc_gates_2b2.sql"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "update account_lifecycle.settings set requests_enabled=true where singleton;"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "notify pgrst, 'reload schema';"
           sleep 3

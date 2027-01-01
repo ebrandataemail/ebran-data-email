@@ -16,20 +16,31 @@ production Supabase. Its environment is intentionally distinct from standard CI.
   its parent email account. A further private owner table,
   vault_private.ai_gateway_rate_limits, directly cascades from Auth. Auth-managed
   session/identity/factor tables are outside app-owned tables.
+- All 73 current foreign keys between owner tables were audited. 45 include the owner
+  in the foreign key; the remaining 28 were checked using aggregate joins; zero
+  cross-owner mismatches were found. The operator inventory rechecks every such
+  relationship at runtime and blocks a case if a cross-owner link exists.
+  Three same-owner dependency constraints use RESTRICT or NO ACTION:
+  projects_client_owner_fkey, task_brief_shares_version_fkey, and
+  client_source_extractions_owner_client_fk. The inventory records their counts;
+  operator must review child-before-parent cleanup order, then re-inventory and
+  verify. A full cascade cannot be assumed just from direct Auth FKs.
 - Cross-owner task_brief_approvals.reviewer_id requires candidate SET NULL.
   task_brief_versions.created_by and task_briefs.approved_by already SET NULL.
 - All six current Storage objects match the owner prefix in the private
   client-files bucket. Never delete storage.objects rows directly.
 - Two authenticated security-definer RPCs (get_or_create_my_ntfy_topic,
-  set_my_ntfy_enabled) bypass ordinary RLS; database owner-write triggers provide
-  a further boundary. Their reads/external effects and old signed URLs still need
-  review and drain before production processing.
+  set_my_ntfy_enabled) and two anonymous share-link RPCs (get_shared_task_brief,
+  submit_shared_task_brief_feedback) bypass ordinary RLS. A separate reviewed
+  SQL candidate adds lifecycle checks to all four, preserving signatures and grants.
+  The local fixture exercises public read/feedback denial and notification access.
+  Previously issued signed Storage URLs still require expiry/drain before processing.
 - Audit used metadata/aggregate reads only, not customer content, tokens or owner IDs.
   Schema coverage must be regenerated if new tables, RPCs or integrations are added.
 
 ## Operator freeze candidate
 
-1. Apply the request SQL and then freeze SQL only on a fresh isolated stack.
+1. Apply the request SQL, freeze SQL, and RPC gate SQL only on a fresh isolated stack.
    The latter installs a live-session predicate, restrictive authenticated
    policies over discovered owner tables and Storage, and a database mutation
    guard including the private rate-limit table. The mutation guard participates

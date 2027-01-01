@@ -144,6 +144,8 @@ declare
   t record;
   row_count bigint;
   counts jsonb := '{}'::jsonb;
+  restrictive_refs jsonb := '{}'::jsonb;
+  auth_refs jsonb := '{}'::jsonb;
   files jsonb;
   gmail jsonb := '[]'::jsonb;
   blockers text[] := '{}';
@@ -185,12 +187,51 @@ begin
     execute 'select coalesce(jsonb_agg(id order by id),''[]''::jsonb) from public.gmail_mailbox_connections where user_id=$1'
       into gmail using p_owner_id;
   end if;
-  if to_regclass('public.lovable_projects') is not null then
-    execute 'select count(*) from public.lovable_projects p join public.email_accounts a on a.id=p.account_id where (p.user_id=$1 or a.user_id=$1) and p.user_id is distinct from a.user_id'
-      into row_count using p_owner_id;
-    if row_count > 0 then blockers:=array_append(blockers,'Cross-owner project reference'); end if;
-  end if;
-  plan:=jsonb_build_object('owner_id',p_owner_id,'request_id',p_request_id,'rows',counts,'files',files,'gmail',gmail,'blockers',to_jsonb(blockers));
+  -- Check every owner-to-owner FK against the current catalog, including new
+  -- relations which omit the owner column. A cross-owner reference must never be cascaded.
+  for t in
+    select n.nspname child_schema,c.relname child_table,pn.nspname parent_schema,p.relname parent_table,
+      k.conname,k.confdeltype,
+      string_agg(format('c.%I=p.%I',ca.attname,pa.attname),' and ' order by pair.ordinality) join_clause,
+      bool_or(ca.attname='user_id' and pa.attname='user_id') owner_bound
+    from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
+    join pg_class p on p.oid=k.confrelid join pg_namespace pn on pn.oid=p.relnamespace
+    cross join lateral unnest(k.conkey,k.confkey) with ordinality as pair(child_att,parent_att,ordinality)
+    join pg_attribute ca on ca.attrelid=c.oid and ca.attnum=pair.child_att
+    join pg_attribute pa on pa.attrelid=p.oid and pa.attnum=pair.parent_att
+    where k.contype='f' and n.nspname in ('public','vault_private') and pn.nspname in ('public','vault_private')
+      and exists(select 1 from pg_attribute where attrelid=c.oid and attname='user_id' and not attisdropped)
+      and exists(select 1 from pg_attribute where attrelid=p.oid and attname='user_id' and not attisdropped)
+    group by n.nspname,c.relname,pn.nspname,p.relname,k.conname,k.confdeltype
+    order by n.nspname,c.relname,k.conname
+  loop
+    if not t.owner_bound then
+      execute format('select count(*) from %I.%I c join %I.%I p on %s where (c.user_id=$1 or p.user_id=$1) and c.user_id is distinct from p.user_id',
+        t.child_schema,t.child_table,t.parent_schema,t.parent_table,t.join_clause) into row_count using p_owner_id;
+      if row_count>0 then blockers:=array_append(blockers,'Cross-owner relation: '||t.child_schema||'.'||t.child_table||'.'||t.conname); end if;
+    end if;
+    if t.confdeltype in ('r','a') then
+      execute format('select count(*) from %I.%I c join %I.%I p on %s where c.user_id=$1 and p.user_id=$1',
+        t.child_schema,t.child_table,t.parent_schema,t.parent_table,t.join_clause) into row_count using p_owner_id;
+      restrictive_refs:=restrictive_refs||jsonb_build_object(t.child_schema||'.'||t.child_table||'.'||t.conname,row_count);
+    end if;
+  end loop;
+  -- Check non-owner Auth references (e.g., reviewer) retain only a nullable reference.
+  for t in
+    select n.nspname schema_name,c.relname table_name,k.conname,k.confdeltype,a.attname column_name
+    from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
+    join pg_attribute a on a.attrelid=c.oid and a.attnum=k.conkey[1]
+    where k.contype='f' and k.confrelid='auth.users'::regclass and n.nspname in ('public','vault_private')
+      and array_length(k.conkey,1)=1 and a.attname<>'user_id'
+  loop
+    execute format('select count(*) from %I.%I where %I=$1 and user_id is distinct from $1',
+      t.schema_name,t.table_name,t.column_name) into row_count using p_owner_id;
+    auth_refs:=auth_refs||jsonb_build_object(t.schema_name||'.'||t.table_name||'.'||t.conname,row_count);
+    if row_count>0 and t.confdeltype<>'n' then
+      blockers:=array_append(blockers,'Unreviewed cross-owner Auth reference: '||t.conname);
+    end if;
+  end loop;
+  plan:=jsonb_build_object('owner_id',p_owner_id,'request_id',p_request_id,'rows',counts,'files',files,'gmail',gmail,'restrictive_refs',restrictive_refs,'auth_refs',auth_refs,'blockers',to_jsonb(blockers));
   return plan||jsonb_build_object('digest',encode(sha256(convert_to(plan::text,'UTF8')),'hex'));
 end;
 $$;
