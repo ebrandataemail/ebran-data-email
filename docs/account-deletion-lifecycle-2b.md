@@ -101,12 +101,12 @@ in production by this branch).
   other-owner isolation, and old session rejection.
 - The Bun test-only lifecycle harness tests dry-run, approvals, scope, external
   cleanup failures, drift, and verification, against in-memory Gmail/Storage fakes.
+- A separate GitHub Actions job starts a new unlinked local Supabase CLI stack, creates real synthetic Auth test accounts and private Storage files, exercises the request RPC, removes only one fixture user's file via Storage API, hard-deletes that fixture user via the Admin Auth API, and confirms the other account/file remain. Gmail revocation remains mocked. This does not exercise the full production migration history or production write freeze.
 - Web build runs with the browser feature disabled. Neither test uses production
   service secrets, calls Google, or connects to production Supabase.
 - SQL is a reviewed candidate in supabase/sql, **not** in the auto-migration
   directory. Before rollout, use Supabase CLI to generate an actual migration,
-  validate on an isolated full Supabase stack with real synthetic Auth/Storage
-  accounts, regenerate schema types (including nullable reviewer_id), review
+  validate against the complete production-equivalent schema in an isolated full Supabase stack, regenerate schema types (including nullable reviewer_id), review
   reviewer consumers and authorization, and test the real Gmail revoke adapter
   with a dedicated Google test account. Establish the session/write freeze and
   production operator adapter. Obtain separate approval for migration, intake

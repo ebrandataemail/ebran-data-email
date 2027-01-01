@@ -1,0 +1,81 @@
+/**
+ * End-to-end Auth and Storage check against a brand-new disposable CLI stack only.
+ * This is a test, never an account deletion utility for real projects.
+ */
+import assert from "node:assert/strict";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+const endpoint = new URL(process.env["DELETION_FIXTURE_API_URL"] ?? "");
+assert(
+  process.env["DELETION_FIXTURE_LOCAL_ONLY"] === "yes" &&
+    endpoint.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(endpoint.hostname) &&
+    endpoint.port === "54321" &&
+    endpoint.pathname === "/" &&
+    !endpoint.username &&
+    !endpoint.password,
+  "Refusing non-local Supabase target",
+);
+const anon = process.env["DELETION_FIXTURE_ANON_KEY"];
+const service = process.env["DELETION_FIXTURE_SERVICE_KEY"];
+assert(anon && service, "Disposable CLI credentials required");
+const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const admin = createClient(endpoint.origin, service, options);
+const a = createClient(endpoint.origin, anon, options);
+const b = createClient(endpoint.origin, anon, options);
+
+async function syntheticAccount(client: SupabaseClient, label: string) {
+  const email = "deletion-fixture-" + label + "-" + crypto.randomUUID() + "@example.invalid";
+  const password = crypto.randomUUID() + "!Aa1";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  assert(!created.error && created.data.user, "Fixture user creation failed");
+  const logged = await client.auth.signInWithPassword({ email, password });
+  assert(!logged.error && logged.data.session, "Fixture login failed");
+  assert.equal(logged.data.user?.id, created.data.user.id);
+  return { id: created.data.user.id, token: logged.data.session.access_token };
+}
+
+const first = await syntheticAccount(a, "a");
+const other = await syntheticAccount(b, "b");
+assert.notEqual(first.id, other.id);
+assert(!((await admin.storage.createBucket("client-files", { public: false })).error));
+const pathA = first.id + "/test-a.txt";
+const pathB = other.id + "/test-b.txt";
+assert(!(await a.storage.from("client-files").upload(pathA, new Blob(["synthetic A"]))).error);
+assert(!(await b.storage.from("client-files").upload(pathB, new Blob(["synthetic B"]))).error);
+assert((await a.storage.from("client-files").upload(other.id + "/unsafe.txt", new Blob(["deny"]))).error);
+assert(!(await admin.from("email_accounts").insert([{ user_id: first.id }, { user_id: other.id }])).error);
+assert(!(await admin.from("task_brief_approvals").insert({ user_id: other.id, reviewer_id: first.id })).error);
+
+const firstRequest = await a.rpc("request_account_deletion", { p_confirmation: "HAPUS AKUN" });
+assert(!firstRequest.error && typeof firstRequest.data === "string", "Fresh real Auth request failed");
+const repeated = await a.rpc("request_account_deletion", { p_confirmation: "HAPUS AKUN" });
+assert(!repeated.error && repeated.data === firstRequest.data, "Duplicate request not idempotent");
+const otherRequest = await b.rpc("request_account_deletion", { p_confirmation: "HAPUS AKUN" });
+assert(!otherRequest.error && otherRequest.data !== firstRequest.data, "Second account isolation failed");
+assert(!(await admin.auth.admin.getUserById(first.id)).error, "Request unexpectedly deleted Auth");
+assert(!(await a.storage.from("client-files").download(pathA)).error, "Request unexpectedly removed file");
+
+// Only synthetic user A created above. No other test user or provider account is touched.
+// Sign out before external cleanup. This local test has no concurrent production jobs.
+assert(!(await a.auth.signOut({ scope: "global" })).error);
+const removed = await admin.storage.from("client-files").remove([pathA]);
+assert(!removed.error, "Fixture Storage removal failed");
+assert.equal((await admin.storage.from("client-files").list(first.id)).data?.length, 0);
+assert(!(await admin.storage.from("client-files").download(pathB)).error, "Other user's file was lost");
+
+assert(!(await admin.auth.admin.deleteUser(first.id, false)).error, "Fixture Auth hard deletion failed");
+assert((await admin.auth.admin.getUserById(first.id)).error, "Fixture Auth user remains");
+assert(!(await admin.auth.admin.getUserById(other.id)).error, "Other Auth user lost");
+const rows = await admin.from("email_accounts").select("user_id");
+assert(!rows.error && rows.data?.length === 1 && rows.data[0].user_id === other.id, "Owner cascade failed");
+const approvals = await admin.from("task_brief_approvals").select("user_id,reviewer_id");
+assert(!approvals.error && approvals.data?.length === 1 && approvals.data[0].user_id === other.id && approvals.data[0].reviewer_id === null, "Cross-owner approval not preserved");
+
+const stale = createClient(endpoint.origin, anon, {
+  ...options,
+  global: { headers: { Authorization: "Bearer " + first.token } },
+});
+assert((await stale.rpc("request_account_deletion", { p_confirmation: "HAPUS AKUN" })).error, "Deleted session accepted");
+assert(!(await b.storage.from("client-files").download(pathB)).error, "Other file not accessible");
+console.log("Real isolated Supabase Auth, request RPC, owner Storage and cascade checks passed.");

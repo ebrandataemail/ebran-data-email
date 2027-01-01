@@ -1,11 +1,11 @@
 \set ON_ERROR_STOP on
 set role authenticated;
 select test.login(1);
-do $ begin
+do $$ begin
   perform public.request_account_deletion('HAPUS AKUN');
   raise exception 'intake enabled without operator approval';
 exception when insufficient_privilege then null;
-end $;
+end $$;
 reset role;
 -- Enable intake only in the disposable fixture.
 update account_lifecycle.settings set requests_enabled=true where singleton;

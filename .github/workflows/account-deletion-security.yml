@@ -69,3 +69,56 @@ jobs:
         env:
           VITE_ACCOUNT_DELETION_REQUESTS_ENABLED: "false"
         run: bun run build
+  full-local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Start a fresh unlinked stack only
+        run: |
+          mkdir -p "$RUNNER_TEMP/deletion-fixture"
+          cd "$RUNNER_TEMP/deletion-fixture"
+          supabase init
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime
+      - name: Test real synthetic Auth and Storage accounts
+        run: |
+          repo="$GITHUB_WORKSPACE"
+          cd "$RUNNER_TEMP/deletion-fixture"
+          supabase status -o env > "$RUNNER_TEMP/deletion-fixture.env"
+          set -a
+          source "$RUNNER_TEMP/deletion-fixture.env"
+          set +a
+          case "$DB_URL" in
+            postgresql://postgres:*@127.0.0.1:54322/postgres|postgresql://postgres:*@localhost:54322/postgres) ;;
+            *) echo "Refusing non-local database"; exit 1 ;;
+          esac
+          case "$API_URL" in
+            http://127.0.0.1:54321|http://localhost:54321) ;;
+            *) echo "Refusing non-local API"; exit 1 ;;
+          esac
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/tests/account-deletion/real-stack-fixture.sql"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_request_2b.sql"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "update account_lifecycle.settings set requests_enabled=true where singleton;"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "notify pgrst, 'reload schema';"
+          sleep 3
+          export DELETION_FIXTURE_LOCAL_ONLY=yes
+          export DELETION_FIXTURE_API_URL="$API_URL"
+          export DELETION_FIXTURE_ANON_KEY="$ANON_KEY"
+          export DELETION_FIXTURE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          cd "$repo"
+          bun scripts/account-deletion/real-stack-test.ts
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/deletion-fixture"
+          supabase stop --no-backup

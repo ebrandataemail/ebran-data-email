@@ -60,7 +60,7 @@ insert into public.task_brief_approvals values
 create schema test;
 grant usage on schema test to public;
 create function test.login(n int, method_age int default 0, sess int default null, aal text default 'aal1')
-returns void language plpgsql as $
+returns void language plpgsql as $$
 begin
 perform set_config('request.jwt.claims',jsonb_build_object(
  'role','authenticated',
@@ -70,4 +70,4 @@ perform set_config('request.jwt.claims',jsonb_build_object(
  'amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',floor(extract(epoch from now()))-method_age))
 )::text,false);
 end;
-$;
+$$;
