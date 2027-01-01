@@ -1,3 +1,4 @@
+import { lifecycleSessionAllowed } from "../_shared/account-lifecycle-guard.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -85,7 +86,7 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authHeader } },
   });
   const { data: authData, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !authData.user) return json(401, { error: "Sesi login tidak valid atau sudah berakhir." });
+  if (authError || !authData.user || !(await lifecycleSessionAllowed(supabase))) return json(401, { error: "Sesi login tidak valid atau sudah berakhir." });
 
   let assetId = "";
   try {

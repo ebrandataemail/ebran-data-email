@@ -1,3 +1,4 @@
+import { lifecycleSessionAllowed } from "../_shared/account-lifecycle-guard.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -90,10 +91,11 @@ Deno.serve(async (req: Request) => {
   if (!serviceRoleKey) return json(503, "Rate limit service belum dikonfigurasi.");
 
   const authClient = createClient(supabaseUrl, publishableKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user) return json(401, "Sesi login tidak valid atau sudah berakhir.");
+  if (authError || !authData.user || !(await lifecycleSessionAllowed(authClient))) return json(401, "Sesi login tidak valid atau sudah berakhir.");
 
   // The user identity is taken only from the verified Supabase session.
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {

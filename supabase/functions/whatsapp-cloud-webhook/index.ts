@@ -1,3 +1,4 @@
+import { lifecycleOwnerActive } from "../_shared/account-lifecycle-guard.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -95,7 +96,8 @@ Deno.serve(async (req: Request) => {
     .select("id,user_id,client_id,project_id,endpoint_name")
     .eq("id", endpointId).eq("source_type", "whatsapp").eq("enabled", true)
     .eq("token_hash", await sha256(endpointToken)).maybeSingle();
-  if (endpointError || !endpoint) return json(404, { error: "WhatsApp endpoint not found or disabled" });
+  if (endpointError || !endpoint || !(await lifecycleOwnerActive(db, endpoint.user_id)))
+    return json(404, { error: "WhatsApp endpoint not found or disabled" });
 
   const incoming: Array<{ message: Record<string, any>; contact?: Record<string, any>; phoneNumberId?: string }> = [];
   for (const entry of payload.entry ?? []) {

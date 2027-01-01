@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { accountUrlInput, passwordInput } from "../vault/access-safety";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import {
   deleteDevAsset,
   listDevAssets,
@@ -29,11 +29,11 @@ const clean = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export const devListAssets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => listDevAssets(context.supabase));
 
 export const devSaveAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: DevAssetInput) => {
     const name = clean(input?.name, 120);
     if (!name) throw new Error("Nama aset wajib diisi.");
@@ -70,7 +70,7 @@ export const devSaveAsset = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => saveDevAsset(context.supabase, context.userId, data));
 
 export const devRevealAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: requiredUuid(input?.id) }))
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
@@ -78,6 +78,6 @@ export const devRevealAsset = createServerFn({ method: "POST" })
   });
 
 export const devDeleteAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: requiredUuid(input?.id) }))
   .handler(async ({ data, context }) => deleteDevAsset(context.supabase, data.id));

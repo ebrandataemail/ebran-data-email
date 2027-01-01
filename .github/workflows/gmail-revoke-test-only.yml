@@ -1,0 +1,30 @@
+name: Gmail revoke (dedicated test account only)
+
+on:
+  push:
+    branches: ["security/account-deletion-2b"]
+
+permissions:
+  contents: read
+
+jobs:
+  real-test-revoke:
+    if: github.event.head_commit.message == 'test(gmail): authorize isolated revocation'
+    runs-on: ubuntu-latest
+    environment: gmail-revocation-test
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Revoke only the verified dedicated Gmail test grant
+        env:
+          GMAIL_TEST_ONLY: "yes"
+          GMAIL_TEST_USER_EMAIL: ${{ secrets.GMAIL_TEST_USER_EMAIL }}
+          GMAIL_TEST_CLIENT_ID: ${{ secrets.GMAIL_TEST_CLIENT_ID }}
+          GMAIL_TEST_CLIENT_SECRET: ${{ secrets.GMAIL_TEST_CLIENT_SECRET }}
+          GMAIL_TEST_REFRESH_TOKEN: ${{ secrets.GMAIL_TEST_REFRESH_TOKEN }}
+        run: bun scripts/account-deletion/google-revoke-live-test.ts

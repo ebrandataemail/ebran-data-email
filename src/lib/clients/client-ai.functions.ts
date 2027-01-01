@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import { toAiError } from "@/lib/ai/provider.server";
 import type { ClientAiCard, ClientAiField, ClientAiMode, SocialPlatform } from "./client-ai-shared";
 import {
@@ -47,7 +47,7 @@ async function safely<T>(fn: () => Promise<T>) {
  * without one (the "Tambah Client" form) it is only returned to fill the form.
  */
 export const aiClientProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       clientId?: string | null;
@@ -102,7 +102,7 @@ export const aiClientProfile = createServerFn({ method: "POST" })
  * The result is returned to the form for review; persistence happens only when the user saves the profile.
  */
 export const aiClientProfileDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { clientId: string; mode?: ClientAiMode; text?: string }) => {
     const clientId = uuidOrNull(input?.clientId);
     if (!clientId) throw new Error("ID client tidak valid.");
@@ -133,7 +133,7 @@ export const aiClientProfileDraft = createServerFn({ method: "POST" })
 
 /** One AI button on a profile card: generate that card's fields and save them directly. */
 export const aiClientCard = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { clientId: string; card: ClientAiCard }) => {
     const clientId = uuidOrNull(input?.clientId);
     if (!clientId) throw new Error("ID client tidak valid.");
@@ -159,7 +159,7 @@ const CLIENT_FIELDS: ClientAiField[] = [
 
 /** Generate one Brand Profile field and return it for review before saving. */
 export const aiClientField = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { clientId: string; field: ClientAiField }) => {
     const clientId = uuidOrNull(input?.clientId);
     if (!clientId) throw new Error("ID client tidak valid.");

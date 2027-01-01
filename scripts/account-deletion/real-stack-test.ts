@@ -18,6 +18,15 @@ assert(
 );
 const anon = process.env["DELETION_FIXTURE_ANON_KEY"];
 const service = process.env["DELETION_FIXTURE_SERVICE_KEY"];
+const dbUrl = new URL(process.env["DELETION_FIXTURE_DB_URL"] ?? "");
+assert(["127.0.0.1", "localhost"].includes(dbUrl.hostname) && dbUrl.port === "54322" && dbUrl.pathname === "/postgres", "Refusing non-local SQL target");
+function sql(statement: string, params: Record<string, string> = {}, fail = false): string {
+  const args = ["psql", "-X", "-At", "-v", "ON_ERROR_STOP=1", dbUrl.href];
+  for (const [key, value] of Object.entries(params)) args.push("-v", key + "=" + value);
+  const result = Bun.spawnSync(args, { stdin: Buffer.from(statement), stderr: "pipe" });
+  assert.equal(result.exitCode === 0, !fail, "Unexpected isolated SQL result: " + new TextDecoder().decode(result.stderr).slice(0, 500));
+  return new TextDecoder().decode(result.stdout).trim();
+}
 assert(anon && service, "Disposable CLI credentials required");
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(endpoint.origin, service, options);
@@ -56,9 +65,59 @@ assert(!otherRequest.error && otherRequest.data !== firstRequest.data, "Second a
 assert(!(await admin.auth.admin.getUserById(first.id)).error, "Request unexpectedly deleted Auth");
 assert(!(await a.storage.from("client-files").download(pathA)).error, "Request unexpectedly removed file");
 
+// Use operator SQL against the local stack only. No production adapter is installed.
+const caseParams = { case_id: firstRequest.data, owner_id: first.id };
+const inventory = () => JSON.parse(sql("select account_lifecycle.inventory_case(:'case_id'::uuid,:'owner_id'::uuid);", caseParams));
+const freezeSql = "select account_lifecycle.freeze_case(:'case_id'::uuid,:'owner_id'::uuid,:'digest');";
+const cleanupSql = "select account_lifecycle.authorize_cleanup(:'case_id'::uuid,:'owner_id'::uuid,:'digest');";
+
+assert.equal((await a.rpc("account_lifecycle_session_allowed")).data, true);
+assert.equal((await b.rpc("account_lifecycle_session_allowed")).data, true);
+assert((await a.rpc("account_lifecycle_owner_active", { p_owner_id: other.id })).error);
+assert.equal((await admin.rpc("account_lifecycle_owner_active", { p_owner_id: first.id })).data, true);
+sql("insert into vault_private.ai_gateway_rate_limits(user_id) values(:'owner_id'::uuid);", caseParams);
+const ownedAccount = await admin.from("email_accounts").select("id").eq("user_id", first.id).single();
+assert(!ownedAccount.error && ownedAccount.data);
+const badProject = await admin.from("lovable_projects").insert({
+  user_id: other.id, account_id: ownedAccount.data.id,
+}).select("id").single();
+assert(!badProject.error && badProject.data);
+assert(inventory().blockers.includes("Cross-owner project reference"));
+assert(!(await admin.from("lovable_projects").delete().eq("id", badProject.data.id)).error);
+const plan = inventory();
+assert.deepEqual(plan.blockers, []);
+assert.equal(plan.rows["vault_private.ai_gateway_rate_limits"], 1);
+assert.equal(plan.files.length, 1);
+const approved = { ...caseParams, digest: plan.digest };
+sql(freezeSql, approved, true); // default-off operator gate
+sql("update account_lifecycle.settings set freeze_enabled=true where singleton;");
+sql(freezeSql, { ...approved, digest: "0".repeat(64) }, true);
+sql(freezeSql, approved);
+assert.equal((await a.rpc("account_lifecycle_session_allowed")).data, false);
+assert.equal((await admin.rpc("account_lifecycle_owner_active", { p_owner_id: first.id })).data, false);
+assert.equal((await b.rpc("account_lifecycle_session_allowed")).data, true);
+assert.equal((await a.from("email_accounts").select("id")).data?.length, 0);
+assert.equal((await b.from("email_accounts").select("id")).data?.length, 1);
+assert((await a.from("email_accounts").insert({ user_id: first.id })).error, "Frozen user insert was allowed");
+assert((await admin.from("email_accounts").insert({ user_id: first.id })).error, "Service role insert bypassed freeze");
+assert((await admin.from("email_accounts").update({ user_id: first.id }).eq("user_id", first.id)).error, "Service role update bypassed freeze");
+assert((await admin.from("email_accounts").delete().eq("user_id", first.id)).error, "Premature service role deletion was allowed");
+assert((await a.storage.from("client-files").upload(first.id + "/blocked.txt", new Blob(["deny"]))).error);
+assert((await a.storage.from("client-files").download(pathA)).error, "Frozen Storage read succeeded");
+assert(!(await b.storage.from("client-files").download(pathB)).error);
+assert.equal(inventory().digest, approved.digest);
+sql("update account_lifecycle.settings set freeze_enabled=false where singleton;");
+assert.equal((await a.rpc("account_lifecycle_session_allowed")).data, false, "Switch disabled existing freeze");
+sql(cleanupSql, approved, true);
+sql("update account_lifecycle.settings set freeze_enabled=true where singleton;");
+sql(cleanupSql, { ...approved, digest: "0".repeat(64) }, true);
+sql(cleanupSql, approved);
+console.log("Isolated operator freeze, private inventory, RLS/Storage and service-role mutation guards passed.");
+
 // Only synthetic user A created above. No other test user or provider account is touched.
-// Sign out before external cleanup. This local test has no concurrent production jobs.
+// Sign out and ban the fixture before final deletion. No concurrent production jobs.
 assert(!(await a.auth.signOut({ scope: "global" })).error);
+assert(!(await admin.auth.admin.updateUserById(first.id, { ban_duration: "1h" })).error);
 const removed = await admin.storage.from("client-files").remove([pathA]);
 assert(!removed.error, "Fixture Storage removal failed");
 assert.equal((await admin.storage.from("client-files").list(first.id)).data?.length, 0);
@@ -77,5 +136,7 @@ const stale = createClient(endpoint.origin, anon, {
   global: { headers: { Authorization: "Bearer " + first.token } },
 });
 assert((await stale.rpc("request_account_deletion", { p_confirmation: "HAPUS AKUN" })).error, "Deleted session accepted");
+assert.equal((await stale.rpc("account_lifecycle_session_allowed")).data, false);
+assert.equal(sql("select count(*) from vault_private.ai_gateway_rate_limits where user_id=:'owner_id'::uuid;", caseParams), "0");
 assert(!(await b.storage.from("client-files").download(pathB)).error, "Other file not accessible");
 console.log("Real isolated Supabase Auth, request RPC, owner Storage and cascade checks passed.");

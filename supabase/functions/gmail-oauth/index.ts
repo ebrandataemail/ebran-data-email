@@ -1,3 +1,5 @@
+import { revokeGoogleRefreshToken } from "../_shared/google-revoke.ts";
+import { lifecycleSessionAllowed, lifecycleOwnerActive } from "../_shared/account-lifecycle-guard.ts";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Gmail API payloads are provider-defined dynamic JSON. */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -176,10 +178,11 @@ async function requireUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !anonKey) throw new Error("Sesi login tidak ditemukan.");
   const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) throw new Error("Sesi login tidak valid atau sudah berakhir.");
+  if (error || !data.user || !(await lifecycleSessionAllowed(authClient))) throw new Error("Sesi login tidak valid atau sudah berakhir.");
   return data.user;
 }
 function decodeBase64Url(value: string) {
@@ -322,6 +325,7 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
   const now = new Date();
   for (const accountKey of accountKeys) {
     const [ownerId, accountId] = accountKey.split(":");
+    if (!(await lifecycleOwnerActive(admin, ownerId))) continue;
     const { data: account } = await admin
       .from("email_accounts")
       .select("id,email")
@@ -559,6 +563,7 @@ Deno.serve(async (req) => {
         .gt("expires_at", new Date().toISOString())
         .maybeSingle();
       if (stateError || !pending) return redirect(accountUrl("state_expired"));
+      if (!(await lifecycleOwnerActive(admin, pending.user_id))) return redirect(accountUrl("oauth_error"));
       let returnTo = accountUrl();
       try {
         const savedReturnTo = new URL(pending.redirect_after);
@@ -1009,23 +1014,13 @@ Deno.serve(async (req) => {
         );
       }
 
-      let revokeResponse: Response;
-      try {
-        revokeResponse = await fetch("https://oauth2.googleapis.com/revoke", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ token: refreshToken }),
-        });
-      } catch {
+      const revocation = await revokeGoogleRefreshToken(refreshToken);
+      if (revocation === "network-error")
         return json(
           { error: "Google tidak dapat dijangkau. Koneksi lokal dipertahankan; coba Disconnect kembali." },
           502,
         );
-      }
-      const revokeBody = await revokeResponse.json().catch(() => ({}));
-      const alreadyRevoked =
-        revokeResponse.status === 400 && revokeBody?.error === "invalid_token";
-      if (!revokeResponse.ok && !alreadyRevoked)
+      if (revocation === "unconfirmed")
         return json(
           { error: "Google belum mengonfirmasi pencabutan akses. Koneksi lokal dipertahankan; coba lagi." },
           502,

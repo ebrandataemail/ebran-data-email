@@ -5,7 +5,9 @@ on:
     paths:
       - "src/components/account-deletion/**"
       - "src/routes/auth.tsx"
-      - "supabase/sql/account_deletion_request_2b.sql"
+      - "supabase/sql/account_deletion*.sql"
+      - "src/lib/account-lifecycle/**"
+      - "supabase/functions/_shared/**"
       - "tests/account-deletion/**"
       - "scripts/account-deletion/**"
       - ".github/workflows/account-deletion-security.yml"
@@ -40,7 +42,7 @@ jobs:
         with:
           bun-version: latest
       - name: Isolated lifecycle safety tests
-        run: bun test scripts/account-deletion/lifecycle.test.ts
+        run: bun test scripts/account-deletion/lifecycle.test.ts scripts/account-deletion/google-revoke.test.ts
       - name: SQL security and synthetic account cascade checks
         env:
           PGHOST: 127.0.0.1
@@ -108,11 +110,13 @@ jobs:
           esac
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/tests/account-deletion/real-stack-fixture.sql"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_request_2b.sql"
+          psql -X -v ON_ERROR_STOP=1 "$DB_URL" -f "$repo/supabase/sql/account_deletion_freeze_2b2.sql"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "update account_lifecycle.settings set requests_enabled=true where singleton;"
           psql -X -v ON_ERROR_STOP=1 "$DB_URL" -c "notify pgrst, 'reload schema';"
           sleep 3
           export DELETION_FIXTURE_LOCAL_ONLY=yes
           export DELETION_FIXTURE_API_URL="$API_URL"
+          export DELETION_FIXTURE_DB_URL="$DB_URL"
           export DELETION_FIXTURE_ANON_KEY="$ANON_KEY"
           export DELETION_FIXTURE_SERVICE_KEY="$SERVICE_ROLE_KEY"
           cd "$repo"

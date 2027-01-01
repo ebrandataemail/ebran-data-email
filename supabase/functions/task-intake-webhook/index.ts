@@ -1,3 +1,4 @@
+import { lifecycleOwnerActive } from "../_shared/account-lifecycle-guard.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -65,7 +66,7 @@ Deno.serve(async (req: Request) => {
     .eq("token_hash", tokenHash)
     .eq("enabled", true)
     .maybeSingle();
-  if (endpointError || !endpoint)
+  if (endpointError || !endpoint || !(await lifecycleOwnerActive(db, endpoint.user_id)))
     return json(401, { error: "Unknown or disabled webhook endpoint" });
   const externalId = textValue(
     payload.event_id ?? payload.id ?? req.headers.get("x-webhook-event-id") ?? crypto.randomUUID(),

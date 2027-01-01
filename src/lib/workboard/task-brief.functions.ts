@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { FilePart, ModelMessage, TextPart } from "ai";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import { runObject } from "@/lib/assistant/assistant.server";
 import { toAiError } from "@/lib/ai/provider.server";
 import { redactSecrets } from "@/lib/clients/client-ai-shared";
@@ -60,7 +60,7 @@ function safeJson(value: unknown) {
 }
 
 export const generateTaskBrief = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: {
     taskId: string;
     context?: string;
@@ -168,7 +168,7 @@ export const generateTaskBrief = createServerFn({ method: "POST" })
   });
 
 export const summarizeTaskBrief = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { taskId: string; brief: unknown }) => {
     if (!UUID.test(String(input?.taskId ?? ""))) throw new Error("Task ID tidak valid.");
     return { taskId: input.taskId, brief: input.brief };

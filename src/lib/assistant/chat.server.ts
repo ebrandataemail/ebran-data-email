@@ -12,6 +12,7 @@ import { chatInstructions } from "./assistant.server";
 import { buildAssetBrief } from "./context";
 import { redactSecrets } from "@/lib/clients/client-ai-shared";
 import { loadClientBrief } from "@/lib/clients/client-ai.server";
+import { accountSessionAllowed } from "@/lib/account-lifecycle/session-guard.server";
 
 const HISTORY_LIMIT = 40;
 
@@ -59,7 +60,7 @@ async function authenticate(request: Request) {
 
   const { data, error } = await supabase.auth.getClaims(token);
 
-  if (error || !data?.claims?.sub) return null;
+  if (error || !data?.claims?.sub || !(await accountSessionAllowed(supabase))) return null;
 
   return {
     supabase,

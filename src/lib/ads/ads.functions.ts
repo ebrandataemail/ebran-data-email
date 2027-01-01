@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { accountUrlInput, passwordInput } from "../vault/access-safety";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import {
   deleteAdsAsset,
   listAdsAssets,
@@ -22,10 +22,10 @@ const platforms = ["meta", "google", "tiktok", "youtube", "other"] as const;
 const environments = ["production", "staging", "development", "local", "other"] as const;
 const statuses = ["active", "inactive", "expired", "revoked", "maintenance", "draft"] as const;
 export const adsListAssets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => listAdsAssets(context.supabase));
 export const adsSaveAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: AdsAssetInput) => {
     const name = text(input?.name, 120);
     const platform = platforms.includes(input?.platform) ? input.platform : null;
@@ -73,7 +73,7 @@ export const adsSaveAsset = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => saveAdsAsset(context.supabase, context.userId, data));
 export const adsRevealAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => {
     const id = uuid(input?.id);
     if (!id) throw new Error("ID aset tidak valid.");
@@ -84,7 +84,7 @@ export const adsRevealAsset = createServerFn({ method: "POST" })
     return revealAdsAsset(context.supabase, data.id);
   });
 export const adsDeleteAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => {
     const id = uuid(input?.id);
     if (!id) throw new Error("ID aset tidak valid.");

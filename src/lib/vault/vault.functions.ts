@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { accountUrlInput, passwordInput } from "./access-safety";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import { runVaultAudit } from "@/lib/assistant/assistant.server";
 import { cleanEmail, type LovableStatus } from "./normalize";
 import { importCsv, listAccounts, revealPassword, saveAccount, vaultFacts, listLinkedAssets, saveLinkedAsset, revealLinkedAssetSecrets, deleteLinkedAsset, LINKED_ASSET_CATEGORIES, type LinkedAssetCategory } from "./vault.server";
@@ -21,11 +21,11 @@ const optionalText = (v: unknown, max: number) => {
 };
 
 export const vaultListAccounts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => listAccounts(context.supabase));
 
 export const vaultImportCsv = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { csv: string }) => {
     const csv = String(input?.csv ?? "");
     if (!csv.trim()) throw new Error("File CSV kosong.");
@@ -35,7 +35,7 @@ export const vaultImportCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => importCsv(context.supabase, context.userId, data.csv));
 
 export const vaultRevealPassword = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
@@ -43,7 +43,7 @@ export const vaultRevealPassword = createServerFn({ method: "POST" })
   });
 
 export const vaultSaveAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       id: string | null;
@@ -86,7 +86,7 @@ export const vaultSaveAccount = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => saveAccount(context.supabase, context.userId, data));
 
 export const vaultDeleteAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("email_accounts").delete().eq("id", data.id);
@@ -95,7 +95,7 @@ export const vaultDeleteAccount = createServerFn({ method: "POST" })
   });
 
 export const vaultAudit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const accounts = await listAccounts(context.supabase);
     if (!accounts.length) throw new Error("Vault masih kosong. Impor data dulu.");
@@ -134,17 +134,17 @@ const linkedInput = (input: any) => {
 };
 
 export const vaultListLinkedAssets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { emailAccountId: string }) => ({ emailAccountId: uuid(input?.emailAccountId) }))
   .handler(async ({ data, context }) => listLinkedAssets(context.supabase, context.userId, data.emailAccountId));
 
 export const vaultSaveLinkedAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(linkedInput)
   .handler(async ({ data, context }) => saveLinkedAsset(context.supabase, context.userId, data));
 
 export const vaultRevealLinkedAssetSecrets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     setResponseHeader("Cache-Control", "private, no-store");
@@ -152,6 +152,6 @@ export const vaultRevealLinkedAssetSecrets = createServerFn({ method: "POST" })
   });
 
 export const vaultDeleteLinkedAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => deleteLinkedAsset(context.supabase, context.userId, data.id));
