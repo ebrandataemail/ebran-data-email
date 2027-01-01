@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   real-test-revoke:
-    if: github.event.head_commit.message == 'test(gmail): authorize isolated revocation'
+    if: >-
+      github.event.head_commit.message == 'test(gmail): authorize isolated revocation'
     runs-on: ubuntu-latest
     environment: gmail-revocation-test
     timeout-minutes: 3
