@@ -11,7 +11,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Tentang aplikasi",
     body: [
-      "Ebran Aset Digital adalah arsip pribadi untuk akun email dan aset digital Anda, dikembangkan dan diterbitkan oleh Ebran Global. Kebijakan ini berlaku untuk aplikasi Android serta penggunaan situs pendukungnya untuk akun Ebran, Vault, dan permintaan privasi. Fitur tambahan di situs yang tidak tersedia di Android dapat memproses data lain sesuai fitur yang Anda gunakan.",
+      "Ebran Aset Digital adalah arsip pribadi untuk akun email dan aset digital Anda, dikembangkan dan diterbitkan oleh Ebran Global. Kebijakan ini berlaku untuk aplikasi seluler Ebran Aset Digital serta penggunaan situs pendukungnya untuk akun Ebran, Vault, dan permintaan privasi. Fitur tambahan di situs yang tidak tersedia di aplikasi dapat memproses data lain sesuai fitur yang Anda gunakan.",
     ],
   },
   {
@@ -25,7 +25,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Penggunaan dan keamanan data",
     body: [
-      "Kami menggunakan data untuk autentikasi, menampilkan dan mencari arsip milik Anda, memenuhi permintaan pengelolaan data, serta menjaga keamanan dan ketersediaan layanan. Aplikasi Android tidak menggunakan isi Vault untuk periklanan dan tidak menampilkan iklan.",
+      "Kami menggunakan data untuk autentikasi, menampilkan dan mencari arsip milik Anda, memenuhi permintaan pengelolaan data, serta menjaga keamanan dan ketersediaan layanan. Aplikasi tidak menggunakan isi Vault untuk periklanan dan tidak menampilkan iklan.",
       "Akses Vault memerlukan autentikasi. Kata sandi Vault dienkripsi di server saat disimpan dan dikirim melalui koneksi HTTPS ketika Anda meminta untuk menampilkannya. Tampilan kata sandi tersembunyi kembali setelah 20 detik atau ketika aplikasi ditinggalkan. Ini bukan jaminan terhadap tangkapan layar, akses perangkat oleh pihak lain, atau salinan yang Anda buat.",
       "Saat menekan Salin, teks ditempatkan pada papan klip perangkat. Sistem operasi atau aplikasi lain yang memiliki akses papan klip dapat membacanya.",
     ],
@@ -33,7 +33,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Penyimpanan di perangkat",
     body: [
-      "Aplikasi Android menyimpan token sesi melalui penyimpanan aman perangkat untuk mempertahankan sesi masuk. Saat keluar, aplikasi meminta penghapusan sesi tersebut. Aplikasi tidak membuat arsip lokal permanen untuk isi Vault atau kata sandi yang ditampilkan.",
+      "Aplikasi menyimpan token sesi melalui penyimpanan aman perangkat untuk mempertahankan sesi masuk. Saat keluar, aplikasi meminta penghapusan sesi tersebut. Aplikasi tidak membuat arsip lokal permanen untuk isi Vault atau kata sandi yang ditampilkan.",
     ],
   },
   {
