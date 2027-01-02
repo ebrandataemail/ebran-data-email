@@ -293,6 +293,7 @@
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/lib/account-lifecycle/session-guard.server.ts": "sha256:8f381f243049c0e5cc5264549c45cbbdd455679a52996c7e74f45ea9d3a6f243",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/vault.ts": "sha256:df9b93d11a139381228ad2b2ec47c39147a34e2720060843a8634f960f34d3ee",
@@ -300,10 +301,11 @@
     "src/lib/vault/access-safety.ts": "sha256:787da23f5854d0108b828fe179e28a88acdb7a9df8d7638fcdaf50d0561aff4b",
     "src/lib/vault/crypto.server.ts": "sha256:a2f01b0ae5dec5a709be8a37001c000d0c30a17197db292a8fafe059795e57d8",
     "src/lib/vault/normalize.ts": "sha256:588f107633109781dac6ee6559f8cc86f695118138c029455c96a5b4d6e63cea",
-    "src/lib/vault/vault.server.ts": "sha256:301dec179ebc979aa69d155d717fcf5969129a9d3060b68abe87ee902128da79",
+    "src/lib/vault/vault.server.ts": "sha256:dd26a2a797e1d95758ee6afba8bc528ed3289a5fb4bb33c6a7ccc82a4d4a0773",
+    "src/lib/vault/verified-owner.ts": "sha256:167ab8b7cf3d4db4c074424a55bcf82764a68975e19f7e7693a020c0ff32c113",
     "src/router.tsx": "sha256:72b68964d3f55ba4f7dcf2a04aad9d97d7c61fabad13aec1d298f1e39ee59fcc",
-    "src/routes/api/public/vault.$id.ts": "sha256:3332f0d298bcca66a9cc45bc69ecfec3ed2ba6a1e5689946862db50b2ae60b3c",
-    "src/routes/api/public/vault.ts": "sha256:428c094e6dae07c2b6deb1f3482b95268c4124f83044f41cd65289cc90a7f302",
+    "src/routes/api/public/vault.$id.ts": "sha256:8ae883163218d08b285f9010d46350219cc868f5c12b003308f8a01b1cbe4ebc",
+    "src/routes/api/public/vault.ts": "sha256:f28ba0812aca64c6c20124941d00bbfe4d56ba01f57401e0716e284bd842b541",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/start.ts": "sha256:9be94ed611db3992226ce35bab5dd16d9489ca75be4cbcb648c9eb818afdb205"
   }
