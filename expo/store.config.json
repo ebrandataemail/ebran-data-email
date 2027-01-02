@@ -1,0 +1,34 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Ebran Aset Digital",
+        "subtitle": "Arsip akun dan kata sandi",
+        "description": "Semua akun digital Anda, tersimpan rapi di satu arsip.\n\nMasuk dengan email dan kata sandi dari akun yang Anda buat di situs Ebran Aset Digital, lalu buka arsip akun Anda kapan saja dari ponsel.\n\nLihat daftar akun tersimpan, cari akun yang Anda butuhkan, dan buka detailnya dengan cepat. Setiap akun menampilkan proyek yang terkait, dan kata sandi dapat ditampilkan saat Anda memerlukannya.\n\nAnda juga bisa membaca kebijakan privasi langsung di aplikasi dan mengajukan permintaan penghapusan akun dari menu pengaturan.\n\nCatatan: akun dibuat lewat situs Ebran Aset Digital, bukan di dalam aplikasi.",
+        "keywords": [
+          "penyimpanan",
+          "brankas",
+          "login",
+          "proyek",
+          "katasandi",
+          "kredensial",
+          "pengelola",
+          "aman",
+          "cari",
+          "data"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Ebran Aset Digital",
+        "shortDescription": "Buka arsip akun, proyek, dan kata sandi Anda dengan praktis dari ponsel.",
+        "fullDescription": "Ebran Aset Digital membantu Anda membuka arsip yang sudah tersimpan, langsung dari ponsel. Masuk dengan email dan kata sandi dari akun yang dibuat lewat situs resminya, dan seluruh arsip Anda siap dibuka.\n\nDaftar entri tersimpan tampil dalam satu layar, jadi mencari data tertentu terasa cepat. Jika tidak ada hasil yang cocok, aplikasi memberi tahu Anda dengan jelas.\n\nBuka salah satu entri untuk melihat detailnya, termasuk proyek yang terkait. Kata sandi dapat ditampilkan saat dibutuhkan, sehingga informasi penting tetap mudah dijangkau. Bila koneksi internet bermasalah, Anda akan melihat pesan yang meminta Anda memeriksa koneksi lalu mencoba lagi.\n\nMenu pengaturan menampilkan akun yang sedang masuk dan versi aplikasi. Dari sana Anda bisa membaca kebijakan privasi serta mengajukan permintaan penghapusan akun kapan pun diperlukan.\n\nPenting: pembuatan akun dilakukan melalui situs, sedangkan aplikasi ini berfungsi sebagai pintu masuk praktis menuju arsip Anda."
+      }
+    }
+  }
+}
