@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { listVaultAccounts, type ListVaultAccountsOutput } from "@/lib/api.gen";
 import { readable } from "@/lib/layout";
 import { BackendUnavailableError } from "@/lib/lovable-api";
+import { sampleAccounts, useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
@@ -25,6 +26,7 @@ export default function VaultScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const c = useThemeColors();
+  const sample = useSampleData();
   const { session, loading: sessionLoading } = useSession();
   const [accountResult, setAccountResult] = useState<{ lease: VaultLease; data: Account[] } | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -55,12 +57,13 @@ export default function VaultScreen() {
   }, [lease, isCurrent, accepts]);
 
   useEffect(() => {
-    if (lease) void load();
-  }, [lease, load]);
+    if (lease && !sample) void load();
+  }, [lease, load, sample]);
 
   const accounts = accountResult && accountResult.lease === lease ? accountResult.data : null;
   const visible = useMemo(() => filterAccounts(accounts ?? [], lease ? query : ""), [accounts, lease, query]);
 
+  if (sample) return <SampleVault />;
   if (!sessionLoading && !session) return <Redirect href="/sign-in" />;
 
   const waiting = !lease || (accounts === null && failure === null);
@@ -155,6 +158,44 @@ export default function VaultScreen() {
         }
       />
     </KeyboardAvoidingView>
+  );
+}
+
+// Store-screenshot stand-in: made-up accounts, no session and no backend read.
+function SampleVault() {
+  const insets = useSafeAreaInsets();
+  const c = useThemeColors();
+  return (
+    <FlatList
+      className="flex-1 bg-background"
+      data={sampleAccounts}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={{ ...readable, flexGrow: 1, paddingBottom: insets.bottom + space.group }}
+      ListHeaderComponent={
+        <View className="px-margin pb-item pt-stack">
+          <Input
+            editable={false}
+            placeholder="Cari email, proyek, atau catatan"
+            placeholderTextColor={c.mutedForeground}
+            accessibilityLabel="Cari di Vault"
+          />
+        </View>
+      }
+      ItemSeparatorComponent={Separator}
+      renderItem={({ item }) => (
+        <View className="min-h-[64px] flex-row items-center gap-item px-margin py-item">
+          <View className="flex-1">
+            <Text className="font-sans-semibold text-[17px] leading-[22px]" numberOfLines={1}>
+              {item.email}
+            </Text>
+            <Text variant="caption" className="mt-inline text-[13px]" numberOfLines={1}>
+              {item.usageTag ?? item.provider}
+            </Text>
+          </View>
+          <SymbolView {...symbolProps("chevron.right")} size={18} tintColor={c.mutedForeground} />
+        </View>
+      )}
+    />
   );
 }
 
