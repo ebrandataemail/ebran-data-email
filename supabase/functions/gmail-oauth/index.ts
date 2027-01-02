@@ -1,3 +1,8 @@
+import { revokeGoogleRefreshToken } from "../_shared/google-revoke.ts";
+import {
+  lifecycleSessionAllowed,
+  lifecycleOwnerActive,
+} from "../_shared/account-lifecycle-guard.ts";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Gmail API payloads are provider-defined dynamic JSON. */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -63,7 +68,9 @@ const loadKeyring = (): GmailTokenKeyring | null => {
   }
   for (const [keyId, encodedKey] of Object.entries(parsed.keys)) {
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(keyId) || typeof encodedKey !== "string") {
-      throw new Error("Identitas atau nilai kunci pada GMAIL_TOKEN_ENCRYPTION_KEYRING tidak valid.");
+      throw new Error(
+        "Identitas atau nilai kunci pada GMAIL_TOKEN_ENCRYPTION_KEYRING tidak valid.",
+      );
     }
   }
   return parsed;
@@ -91,7 +98,8 @@ const keyForDecryption = async (version: string, keyId?: string) => {
   const keyring = loadKeyring();
   if (version === "v1") {
     const legacyValue = keyring?.keys.legacy || Deno.env.get("GMAIL_TOKEN_ENCRYPTION_KEY");
-    if (!legacyValue) throw new Error("Kunci legacy Gmail tidak tersedia untuk membaca ciphertext v1.");
+    if (!legacyValue)
+      throw new Error("Kunci legacy Gmail tidak tersedia untuk membaca ciphertext v1.");
     return importEncryptionKey(legacyValue, "Kunci legacy Gmail");
   }
   if (version === "v2" && keyId && keyring?.keys[keyId]) {
@@ -103,11 +111,7 @@ const keyForDecryption = async (version: string, keyId?: string) => {
 const encrypt = async (plain: string) => {
   const { key, keyId } = await keyForEncryption();
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    enc.encode(plain),
-  );
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(plain));
   const encoded = `${b64(iv)}.${b64(new Uint8Array(cipher))}`;
   return keyId ? `v2.${keyId}.${encoded}` : `v1.${encoded}`;
 };
@@ -139,8 +143,7 @@ const decryptForUse = async (value: string) => {
   const keyring = loadKeyring();
   const parts = value.split(".");
   const needsRotation = Boolean(
-    keyring &&
-      (parts[0] === "v1" || (parts[0] === "v2" && parts[1] !== keyring.activeKeyId)),
+    keyring && (parts[0] === "v1" || (parts[0] === "v2" && parts[1] !== keyring.activeKeyId)),
   );
   return {
     plain,
@@ -176,10 +179,12 @@ async function requireUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !anonKey) throw new Error("Sesi login tidak ditemukan.");
   const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) throw new Error("Sesi login tidak valid atau sudah berakhir.");
+  if (error || !data.user || !(await lifecycleSessionAllowed(authClient)))
+    throw new Error("Sesi login tidak valid atau sudah berakhir.");
   return data.user;
 }
 function decodeBase64Url(value: string) {
@@ -266,7 +271,10 @@ async function refreshAccessToken(refreshToken: string) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     if (data?.error === "invalid_grant") {
-      throw new GmailRefreshError("revoked", "Refresh token Gmail sudah tidak berlaku atau dicabut.");
+      throw new GmailRefreshError(
+        "revoked",
+        "Refresh token Gmail sudah tidak berlaku atau dicabut.",
+      );
     }
     if (response.status === 429 || response.status >= 500) {
       throw new GmailRefreshError("temporary", "Google OAuth sedang mengalami gangguan sementara.");
@@ -322,6 +330,7 @@ async function syncGmailAutomationRules(userId: string | null, requestedAccountI
   const now = new Date();
   for (const accountKey of accountKeys) {
     const [ownerId, accountId] = accountKey.split(":");
+    if (!(await lifecycleOwnerActive(admin, ownerId))) continue;
     const { data: account } = await admin
       .from("email_accounts")
       .select("id,email")
@@ -559,6 +568,8 @@ Deno.serve(async (req) => {
         .gt("expires_at", new Date().toISOString())
         .maybeSingle();
       if (stateError || !pending) return redirect(accountUrl("state_expired"));
+      if (!(await lifecycleOwnerActive(admin, pending.user_id)))
+        return redirect(accountUrl("oauth_error"));
       let returnTo = accountUrl();
       try {
         const savedReturnTo = new URL(pending.redirect_after);
@@ -568,8 +579,7 @@ Deno.serve(async (req) => {
       }
       await admin.from("gmail_oauth_states").delete().eq("state_hash", stateHash);
       if (url.searchParams.get("error")) return redirect(withGmailStatus(returnTo, "denied"));
-      if (!pending.code_verifier)
-        return redirect(withGmailStatus(returnTo, "state_expired"));
+      if (!pending.code_verifier) return redirect(withGmailStatus(returnTo, "state_expired"));
       const code = url.searchParams.get("code");
       if (!code) return redirect(withGmailStatus(returnTo, "oauth_error"));
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -735,17 +745,17 @@ Deno.serve(async (req) => {
       let accessToken: string;
       try {
         const decryptedToken = await decryptForUse(connection.refresh_token_ciphertext);
-      accessToken = await refreshAccessToken(decryptedToken.plain);
-      if (decryptedToken.rotatedCiphertext) {
-        await admin
-          .from("gmail_mailbox_connections")
-          .update({
-            refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("email_account_id", accountId)
-          .eq("user_id", user.id);
-      }
+        accessToken = await refreshAccessToken(decryptedToken.plain);
+        if (decryptedToken.rotatedCiphertext) {
+          await admin
+            .from("gmail_mailbox_connections")
+            .update({
+              refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("email_account_id", accountId)
+            .eq("user_id", user.id);
+        }
       } catch (error) {
         const failure = refreshFailureKind(error);
         if (failure === "revoked") {
@@ -755,17 +765,38 @@ Deno.serve(async (req) => {
             .eq("email_account_id", accountId)
             .eq("user_id", user.id);
           return json(
-            { error: "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini." },
+            {
+              error:
+                "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini.",
+            },
             409,
           );
         }
         if (failure === "temporary") {
-          return json({ error: "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti." }, 503);
+          return json(
+            {
+              error:
+                "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti.",
+            },
+            503,
+          );
         }
         if (failure === "configuration") {
-          return json({ error: "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi." }, 502);
+          return json(
+            {
+              error:
+                "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi.",
+            },
+            502,
+          );
         }
-        return json({ error: "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi." }, 500);
+        return json(
+          {
+            error:
+              "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi.",
+          },
+          500,
+        );
       }
       const listResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=1&labelIds=INBOX",
@@ -849,17 +880,17 @@ Deno.serve(async (req) => {
       let accessToken: string;
       try {
         const decryptedToken = await decryptForUse(connection.refresh_token_ciphertext);
-      accessToken = await refreshAccessToken(decryptedToken.plain);
-      if (decryptedToken.rotatedCiphertext) {
-        await admin
-          .from("gmail_mailbox_connections")
-          .update({
-            refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("email_account_id", accountId)
-          .eq("user_id", user.id);
-      }
+        accessToken = await refreshAccessToken(decryptedToken.plain);
+        if (decryptedToken.rotatedCiphertext) {
+          await admin
+            .from("gmail_mailbox_connections")
+            .update({
+              refresh_token_ciphertext: decryptedToken.rotatedCiphertext,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("email_account_id", accountId)
+            .eq("user_id", user.id);
+        }
       } catch (error) {
         const failure = refreshFailureKind(error);
         if (failure === "revoked") {
@@ -869,17 +900,38 @@ Deno.serve(async (req) => {
             .eq("email_account_id", accountId)
             .eq("user_id", user.id);
           return json(
-            { error: "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini." },
+            {
+              error:
+                "Refresh token Gmail sudah dicabut atau tidak berlaku. Hubungkan ulang akun Gmail ini.",
+            },
             409,
           );
         }
         if (failure === "temporary") {
-          return json({ error: "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti." }, 503);
+          return json(
+            {
+              error:
+                "Google sedang mengalami gangguan sementara. Koneksi Gmail tetap dipertahankan; coba lagi nanti.",
+            },
+            503,
+          );
         }
         if (failure === "configuration") {
-          return json({ error: "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi." }, 502);
+          return json(
+            {
+              error:
+                "Refresh Gmail gagal karena konfigurasi OAuth. Koneksi tetap dipertahankan; administrator perlu memeriksa konfigurasi.",
+            },
+            502,
+          );
         }
-        return json({ error: "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi." }, 500);
+        return json(
+          {
+            error:
+              "Token Gmail tersimpan tidak dapat didekripsi. Koneksi dipertahankan; periksa konfigurasi kunci enkripsi.",
+          },
+          500,
+        );
       }
       const listResponse = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=newer_than:14d",
@@ -1004,30 +1056,29 @@ Deno.serve(async (req) => {
         refreshToken = await decrypt(connection.refresh_token_ciphertext);
       } catch {
         return json(
-          { error: "Token Gmail tidak dapat dibuka. Koneksi lokal dipertahankan agar pencabutan dapat dicoba kembali." },
+          {
+            error:
+              "Token Gmail tidak dapat dibuka. Koneksi lokal dipertahankan agar pencabutan dapat dicoba kembali.",
+          },
           409,
         );
       }
 
-      let revokeResponse: Response;
-      try {
-        revokeResponse = await fetch("https://oauth2.googleapis.com/revoke", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ token: refreshToken }),
-        });
-      } catch {
+      const revocation = await revokeGoogleRefreshToken(refreshToken);
+      if (revocation === "network-error")
         return json(
-          { error: "Google tidak dapat dijangkau. Koneksi lokal dipertahankan; coba Disconnect kembali." },
+          {
+            error:
+              "Google tidak dapat dijangkau. Koneksi lokal dipertahankan; coba Disconnect kembali.",
+          },
           502,
         );
-      }
-      const revokeBody = await revokeResponse.json().catch(() => ({}));
-      const alreadyRevoked =
-        revokeResponse.status === 400 && revokeBody?.error === "invalid_token";
-      if (!revokeResponse.ok && !alreadyRevoked)
+      if (revocation === "unconfirmed")
         return json(
-          { error: "Google belum mengonfirmasi pencabutan akses. Koneksi lokal dipertahankan; coba lagi." },
+          {
+            error:
+              "Google belum mengonfirmasi pencabutan akses. Koneksi lokal dipertahankan; coba lagi.",
+          },
           502,
         );
 
@@ -1038,7 +1089,10 @@ Deno.serve(async (req) => {
         .eq("user_id", user.id);
       if (deleteError)
         return json(
-          { error: "Akses Google sudah dicabut, tetapi data koneksi lokal gagal dihapus. Silakan ulangi Disconnect." },
+          {
+            error:
+              "Akses Google sudah dicabut, tetapi data koneksi lokal gagal dihapus. Silakan ulangi Disconnect.",
+          },
           500,
         );
       return json({ ok: true, revoked: true });

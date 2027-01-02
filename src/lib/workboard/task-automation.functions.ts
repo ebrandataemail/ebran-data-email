@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase table contracts are validated by the database/RLS; the server middleware currently exposes a dynamic client type. */
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SOURCES = [
@@ -20,7 +20,7 @@ const SOURCES = [
 ] as const;
 
 export const createTaskWebhookEndpoint = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       clientId: string;
@@ -106,7 +106,7 @@ export const createTaskWebhookEndpoint = createServerFn({ method: "POST" })
   });
 
 export const listPendingTaskIntakes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const { data, error } = await (context.supabase as any)
       .from("task_intake_sources")
@@ -123,7 +123,7 @@ export const listPendingTaskIntakes = createServerFn({ method: "POST" })
   });
 
 export const refreshTaskCopilotSuggestions = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const db = context.supabase as any;
     const userId = context.userId;
@@ -188,7 +188,7 @@ export const refreshTaskCopilotSuggestions = createServerFn({ method: "POST" })
   });
 
 export const listTaskCopilotSuggestions = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const { data, error } = await (context.supabase as any)
       .from("task_ai_suggestions")
@@ -202,7 +202,7 @@ export const listTaskCopilotSuggestions = createServerFn({ method: "POST" })
   });
 
 export const dismissTaskCopilotSuggestion = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { suggestionId: string }) => {
     if (!UUID.test(String(input?.suggestionId ?? ""))) throw new Error("Saran tidak valid.");
     return { suggestionId: input.suggestionId };
@@ -233,7 +233,7 @@ export type GmailTaskRuleInput = {
 };
 
 export const listGmailTaskAutomationRules = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const { data, error } = await (context.supabase as any)
       .from("task_automation_rules")
@@ -247,7 +247,7 @@ export const listGmailTaskAutomationRules = createServerFn({ method: "POST" })
   });
 
 export const createGmailTaskAutomationRule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: GmailTaskRuleInput) => {
     const split = (values: unknown) =>
       (Array.isArray(values) ? values : [])
@@ -350,7 +350,7 @@ export const createGmailTaskAutomationRule = createServerFn({ method: "POST" })
   });
 
 export const setGmailTaskAutomationRuleEnabled = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { ruleId: string; enabled: boolean }) => {
     if (!UUID.test(String(input?.ruleId ?? ""))) throw new Error("Aturan tidak valid.");
     return { ruleId: input.ruleId, enabled: Boolean(input.enabled) };
@@ -367,7 +367,7 @@ export const setGmailTaskAutomationRuleEnabled = createServerFn({ method: "POST"
   });
 
 export const listPendingGmailTaskDraftReviews = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const db = context.supabase as any;
     const { data: drafts, error } = await db

@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { FilePart, ModelMessage, TextPart } from "ai";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import { runObject } from "@/lib/assistant/assistant.server";
 import { toAiError } from "@/lib/ai/provider.server";
 import { intakeAiText, validTaskDate } from "./intake-analysis";
@@ -101,7 +101,7 @@ async function transcribeAudio(audio: { fileName: string; mediaType: string; bas
 }
 
 export const generateTasksFromSource = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       clientId: string;
@@ -448,7 +448,7 @@ export const generateTasksFromSource = createServerFn({ method: "POST" })
   });
 
 export const approveTaskDraftItems = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { draftId: string; itemIds: string[] }) => {
     if (!UUID.test(String(input?.draftId ?? ""))) throw new Error("Draft tidak valid.");
     const itemIds = Array.isArray(input.itemIds)
@@ -470,7 +470,7 @@ export const approveTaskDraftItems = createServerFn({ method: "POST" })
   });
 
 export const rejectTaskDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { draftId: string; note?: string }) => {
     if (!UUID.test(String(input?.draftId ?? ""))) throw new Error("Draft tidak valid.");
     return { draftId: input.draftId, note: safeText(input.note, 1000) };

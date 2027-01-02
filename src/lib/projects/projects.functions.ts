@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 
 const uuid = (value: unknown) => {
   const id = String(value ?? "");
@@ -10,7 +10,7 @@ const text = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export const workspaceList = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async ({ context }) => {
     const [
       clientsResult,
@@ -109,7 +109,7 @@ export const workspaceList = createServerFn({ method: "POST" })
   });
 
 export const workspaceSaveClient = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       id?: string | null;
@@ -174,7 +174,7 @@ export const workspaceSaveClient = createServerFn({ method: "POST" })
   });
 
 export const workspaceDeleteClient = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     const { data: projects, error: checkError } = await context.supabase
@@ -193,7 +193,7 @@ export const workspaceDeleteClient = createServerFn({ method: "POST" })
   });
 
 export const workspaceSaveProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator(
     (input: {
       id?: string | null;
@@ -254,7 +254,7 @@ export const workspaceSaveProject = createServerFn({ method: "POST" })
   });
 
 export const workspaceUpdateProjectStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string; status: string }) => {
     const id = uuid(input?.id);
     const requestedStatus = text(input?.status, 50);
@@ -285,7 +285,7 @@ export const workspaceUpdateProjectStatus = createServerFn({ method: "POST" })
   });
 
 export const workspaceDeleteProject = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { id: string }) => ({ id: uuid(input?.id) }))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("projects").delete().eq("id", data.id);

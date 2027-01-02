@@ -4,7 +4,7 @@ import type { UIMessage } from "ai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireLifecycleAuth } from "@/lib/account-lifecycle/auth-middleware";
 import { asset } from "@/data/asset";
 import { extractDocument, formatEnv, generateNote, runAudit } from "./assistant.server";
 
@@ -46,22 +46,22 @@ const cleanAssetId = (value: unknown) => {
 };
 
 export const aiGenerateNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { draft: string }) => ({
     draft: String(input?.draft ?? "").slice(0, 2000),
   }))
   .handler(async ({ data }) => ({ note: await generateNote(data.draft) }));
 
 export const aiSecurityAudit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async () => runAudit());
 
 export const aiFormatEnv = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .handler(async () => formatEnv());
 
 export const aiExtractDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { fileName: string; mediaType: string; base64: string }) => {
     const fileName = String(input?.fileName ?? "dokumen").slice(0, 200);
     const mediaType = String(input?.mediaType ?? "");
@@ -75,7 +75,7 @@ export const aiExtractDocument = createServerFn({ method: "POST" })
   .handler(async ({ data }) => extractDocument(data));
 
 export const aiChatHistory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { assetId: string }) => ({ assetId: cleanAssetId(input?.assetId) }))
   .handler(async ({ data, context }) => {
     const owned = await isOwnedChatTarget(context.supabase, context.userId, data.assetId);
@@ -101,7 +101,7 @@ export const aiChatHistory = createServerFn({ method: "POST" })
   });
 
 export const aiClearChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireLifecycleAuth])
   .validator((input: { assetId: string }) => ({ assetId: cleanAssetId(input?.assetId) }))
   .handler(async ({ data, context }) => {
     const owned = await isOwnedChatTarget(context.supabase, context.userId, data.assetId);
